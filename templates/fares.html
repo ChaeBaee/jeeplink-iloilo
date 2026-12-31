@@ -4,6 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% include "theme.html" %}
   <title>Iloilo jeepney fare calculator · JeepLink Iloilo</title>
   <link rel="icon" href="{% static 'jeep.svg' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
@@ -13,7 +14,7 @@
 <body>
 <header><div class="shell d-flex align-items-center justify-content-between">
   <a href="/" class="brand"><img src="{% static 'jeep.svg' %}" width="40" height="40" alt="">JeepLink<span>Iloilo</span></a>
-  <a href="/" class="back">← Trip planner</a>
+  <div class="d-flex align-items-center gap-2"><a href="/" class="back">← Trip planner</a>{% include "theme_button.html" %}</div>
 </div></header>
 <main class="shell fare-page">
   <section class="intro">

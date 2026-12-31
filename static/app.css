@@ -1071,9 +1071,306 @@ dialog:has(#calculator) {
 #results:has(#cards:empty) .map-section {
   display: none;
 }
-#results:has(#cards) #map {
+#results:has(:where(#cards)) #map {
   background: #e4efed;
 }
 #results:has(#cards) .order select {
   max-width: 45vw;
+}
+#theme {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  background: #edf7f5;
+  color: var(--green);
+  border-radius: 50%;
+}
+#theme:hover {
+  border-color: var(--green);
+}
+#theme svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+#theme .sun,
+[data-bs-theme="dark"] #theme .moon {
+  display: none;
+}
+[data-bs-theme="dark"] #theme .sun {
+  display: block;
+}
+#nearby {
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: #e4f5f0;
+  border: 1px solid #b8dfd6;
+  padding: 12px 16px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+#nearby.no-walk {
+  padding: 0;
+  background: transparent;
+  border: none;
+  font-size: 0.81rem;
+  margin-top: -6px;
+}
+.walk-title,
+.walk-title h3,
+.walk-title label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.walk-title {
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.walk-title h3 {
+  color: var(--green);
+  font-weight: 750;
+}
+.walk-title label {
+  font-size: 0.8rem;
+}
+.walk-title select {
+  padding: 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font-weight: 600;
+}
+.walk-card {
+  margin-top: 10px;
+  border-top: 1px solid #badfd7;
+}
+.walk-card summary {
+  display: grid;
+  gap: 3px;
+  position: relative;
+  padding: 11px 24px 1px 0;
+}
+.walk-card summary strong {
+  font-size: 0.97rem;
+  color: var(--ink);
+}
+.walk-card summary svg {
+  position: absolute;
+  right: 0;
+  top: 45%;
+}
+.walk-card[open] summary svg {
+  transform: rotate(180deg);
+}
+.walk-benefit {
+  color: var(--green);
+  font-weight: 750;
+}
+.walk-guide {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: white;
+  border-radius: 10px;
+}
+.walk-guide strong {
+  color: var(--ink);
+}
+#focus-walk {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--ink);
+  background: white;
+  box-shadow: 0 2px 6px #1234;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+#walk-legend i {
+  border: 0;
+  background: transparent;
+  border-top: 3px dashed #7041cb;
+  border-radius: 0;
+  width: 18px;
+  height: 0;
+}
+.legend:has(#walk-legend:not([hidden])) {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+@media (max-width: 650px) {
+  #theme {
+    width: 32px;
+    height: 32px;
+  }
+  #theme svg {
+    width: 17px;
+    height: 17px;
+  }
+  nav {
+    gap: 9px;
+  }
+  #nearby {
+    padding: 12px;
+  }
+}
+@media (max-width: 416px) {
+  .brand span {
+    display: none;
+  }
+  .brand img {
+    width: 28px;
+    height: 28px;
+    margin-right: 5px;
+  }
+  .brand {
+    font-size: 1rem;
+  }
+  .walk-title h3 {
+    font-size: 0.91rem;
+  }
+}
+@media (max-width: 345px) {
+  nav {
+    gap: 7px;
+  }
+  nav a {
+    font-size: 0.71rem;
+  }
+  .brand img {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+  --ink: #ecf7fa;
+  --muted: #b3c9ce;
+  --green: #64ddc5;
+  --border: #365056;
+  --surface: #14292e;
+  --raised: #203b3f;
+  --bs-body-color: var(--ink);
+  --bs-body-bg: var(--surface);
+  --bs-border-color: var(--border);
+  --bs-secondary-color: var(--muted);
+}
+[data-bs-theme="dark"] body {
+  background: linear-gradient(#103432, #0b1c20 480px) no-repeat #0b1c20;
+}
+[data-bs-theme="dark"]
+  :is(
+    header,
+    .panel,
+    .order,
+    .swap,
+    .save-offline[open],
+    dialog,
+    #choices button,
+    .walk-guide,
+    .walk-title select,
+    .leaflet-tooltip.stop,
+    .leaflet-control-zoom a,
+    #fit,
+    #focus-walk
+  ) {
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-bs-theme="dark"]
+  :is(
+    .fields .form-select,
+    .fields .form-control,
+    .directions,
+    .sources,
+    #nearby,
+    .walk-card
+  ) {
+  border-color: var(--border);
+}
+[data-bs-theme="dark"]
+  :is(
+    .comparison,
+    .vehicle-tabs,
+    .rate-table thead,
+    .pavia-note,
+    #theme,
+    #nearby,
+    h2 span
+  ) {
+  background: var(--raised);
+}
+[data-bs-theme="dark"]
+  :is(
+    #choices button:hover,
+    #choices button[aria-current="true"],
+    .vehicle-tabs a[aria-current="true"],
+    h2 span
+  ) {
+  background: #28514f;
+  color: #90f4dd;
+}
+[data-bs-theme="dark"] .find {
+  background: #59d6bc;
+  color: #072823;
+}
+[data-bs-theme="dark"] .find:hover {
+  background: #8fead7;
+}
+[data-bs-theme="dark"] .demo {
+  background: #43341a;
+  color: #ffda8a;
+  border-color: #806634;
+}
+[data-bs-theme="dark"] .coral,
+[data-bs-theme="dark"] .errorlist {
+  color: #ffa18a;
+}
+[data-bs-theme="dark"] small {
+  color: #ffd18a;
+}
+[data-bs-theme="dark"] .ride :is(svg, b) {
+  color: var(--ink);
+  color: color-mix(in srgb, var(--line), white 54%);
+}
+[data-bs-theme="dark"] .trip[open] {
+  border-color: #46bba5;
+}
+[data-bs-theme="dark"] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(165deg) brightness(0.8) saturate(0.65);
+}
+[data-bs-theme="dark"] #results #map {
+  background: #132e33;
+}
+[data-bs-theme="dark"] #map .roads {
+  stroke: #4d7175;
+}
+[data-bs-theme="dark"] #walk-legend i {
+  border-color: #c4a4ff;
+}
+[data-bs-theme="dark"] #map .walk-path {
+  stroke: #b598ff;
+}
+[data-bs-theme="dark"] .leaflet-control-attribution {
+  background: #14292ee6;
+  color: var(--muted);
+}
+[data-bs-theme="dark"] .leaflet-control-attribution a {
+  color: var(--green);
+}
+[data-bs-theme="dark"] .leaflet-tooltip.stop:before {
+  display: none;
 }

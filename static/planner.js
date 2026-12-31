@@ -153,7 +153,16 @@ const sort = document.querySelector("#id_sort");
 if (sort?.form)
   sort.addEventListener("change", () => sort.form.requestSubmit());
 
-let activeMap;
+let activeMap, previewWalk, restoreTrip;
+function mapLeg({ route, stops }) {
+  const path = stops.slice(1).flatMap((n) => n.path);
+  const points = stops.map((stop, i) => [
+    ...(i ? stop.path.at(-1) : path[0]),
+    stop.name,
+  ]);
+  return { line: route.line, color: route.color, points, path };
+}
+
 const mapData = document.querySelector("#map-data");
 if (mapData && window.L) drawTrips(JSON.parse(mapData.textContent));
 
@@ -172,6 +181,7 @@ function drawTrips(trips, roads) {
   if (roads) {
     map.setMaxZoom(19);
     L.polyline(roads, {
+      className: "roads",
       color: "#a7c4be",
       weight: 3,
       opacity: 0.67,
@@ -208,9 +218,50 @@ function drawTrips(trips, roads) {
   fit.onclick = fitRoute;
   map.on("resize", fitRoute);
 
-  function showTrip(legs) {
+  let current = 0;
+  restoreTrip = () => {
+    cards[current].open = true;
+    showTrip(trips[current]);
+  };
+  previewWalk = (option) => {
+    cards.forEach((card) => {
+      card.open = false;
+    });
+    showTrip(option.ride.legs.map(mapLeg), option.walk);
+  };
+  function showTrip(legs, walk) {
     layer.clearLayers();
     const stops = [];
+    const walkLegend = document.querySelector("#walk-legend");
+    walkLegend.hidden = !walk;
+    const focusWalk = document.querySelector("#focus-walk");
+    focusWalk.hidden = !walk;
+    if (walk) {
+      stops.push(...walk.path);
+      const points = walk.path;
+      L.polyline(points, { color: "white", weight: 8 }).addTo(layer);
+      L.polyline(points, {
+        className: "walk-path",
+        color: "#7041cb",
+        weight: 5,
+        dashArray: "3 7",
+      }).addTo(layer);
+      L.circleMarker(points[0], {
+        radius: 7,
+        color: "#7041cb",
+        weight: 4,
+        fillOpacity: 1,
+        fillColor: "white",
+      })
+        .bindTooltip("Start walking here")
+        .addTo(layer);
+      focusWalk.onclick = () =>
+        map.fitBounds([...points, legs[0].points[0].slice(0, 2)], {
+          padding: [60, 60],
+          maxZoom: 17,
+          animate: false,
+        });
+    }
     legs.forEach(({ points, path, color }, i) => {
       if (path.length) {
         stops.push(...path);
@@ -263,11 +314,22 @@ function drawTrips(trips, roads) {
   }
   showTrip(trips[0]);
   cards.forEach((card, index) => {
+    card.querySelector(".map-link")?.addEventListener("click", () => {
+      document
+        .querySelectorAll(".walk-card[open]")
+        .forEach((c) => (c.open = false));
+      current = index;
+      restoreTrip();
+    });
     card.addEventListener("toggle", () => {
       if (!card.open || !card.isConnected) return;
       cards.forEach((other) => {
         if (other !== card) other.open = false;
       });
+      current = index;
+      document
+        .querySelectorAll(".walk-card[open]")
+        .forEach((c) => (c.open = false));
       showTrip(trips[index]);
     });
   });

@@ -34,6 +34,38 @@ class OfflineTests(TestCase):
         self.assertEqual(len({v["code"] for v in data["nodes"]}), 102)
         self.assertTrue(all(v["code"].startswith("c-") for v in data["nodes"]))
 
+    def test_nearby_network_uses_mapped_city_connections(self):
+        response = self.client.get("/nearby-network/")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        landmarks = {n["code"] for n in data["nodes"]}
+        self.assertIn("c-ui", data["walks"])
+        for start, walks in data["walks"].items():
+            self.assertIn(start, landmarks)
+            for walk in walks:
+                self.assertIn(walk["code"], landmarks)
+                self.assertNotEqual(start, walk["code"])
+                self.assertTrue(0 < walk["meters"] <= 1000)
+                self.assertGreater(len(walk["path"]), 1)
+        self.assertContains(self.client.get("/"), 'id="theme"')
+        self.assertContains(self.client.get("/fares/"), 'id="theme"')
+        self.assertContains(self.client.get("/"), 'id="nearby"')
+        self.assertNotContains(self.client.get("/?line=24"), 'id="nearby"')
+
+    def test_nearby_prices_and_transfer_tradeoffs(self):
+        if not shutil.which("node"):
+            self.skipTest("Install Node.js to test the shared suggestions engine")
+        data, _ = network()
+        result = subprocess.run(
+            ["node", "test_nearby.cjs"],
+            cwd=STATIC.parent / "tools",
+            input=json.dumps(data, cls=DjangoJSONEncoder),
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_update_on_data_change(self):
         first = self.client.get("/sw.js")
         self.assertEqual(first["Content-Type"], "application/javascript")

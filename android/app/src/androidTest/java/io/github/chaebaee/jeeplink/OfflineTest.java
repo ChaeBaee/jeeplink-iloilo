@@ -47,6 +47,25 @@ public class OfflineTest {
                         && document.querySelector('#reconnect').hidden;
                 })()
                 """));
+            assertEquals("true", evaluate(app, """
+                (() => {
+                    const theme = document.querySelector('#theme');
+                    const before = document.documentElement.dataset.bsTheme;
+                    theme.click();
+                    const after = document.documentElement.dataset.bsTheme;
+                    const form = document.querySelector('#search');
+                    form.elements.origin.value = 'c-ui';
+                    form.elements.destination.value = 'c-molo';
+                    form.elements.passenger.value = 'regular';
+                    document.querySelector('[data-vehicle=modern]').click();
+                    const option = document.querySelector('.walk-card');
+                    option.querySelector('summary').click();
+                    return before !== after && after === localStorage.getItem('jeeplink-theme')
+                        && option.textContent.includes('Iloilo Central Market')
+                        && option.textContent.includes('2.50');
+                })()
+                """));
+            assertEquals("true", evaluate(app, "!!document.querySelector('#map .walk-path')"));
         }
     }
 }

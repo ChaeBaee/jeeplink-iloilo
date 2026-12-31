@@ -89,4 +89,59 @@ function findTrips(
   });
 }
 
-if (typeof module !== "undefined") module.exports = { findTrips, fare };
+// Compare every pickup against the complete result set, independent of page and sort.
+// A first direct ride qualifies even when it costs more than a two-ride trip.
+function nearbyTrips(data, query, trips) {
+  const links = data.walks[query.origin] || [];
+  if (query.line || !trips.length || !links.length) return [];
+  const fares = trips.map((t) => t.total).filter((n) => n !== null);
+  const base = fares.length ? Math.min(...fares) : null;
+  const needsTransfer = trips.every((t) => t.legs.length > 1);
+  const options = [];
+  for (const walk of links) {
+    if (walk.code === query.destination) continue;
+    const rides = findTrips(data, {
+      ...query,
+      origin: walk.code,
+      sort: "fare",
+    });
+    const seen = new Set();
+    for (const ride of rides) {
+      const direct = ride.legs.length === 1;
+      const skipsTransfer = needsTransfer && direct;
+      const saved =
+        base === null || ride.total === null ? null : base - ride.total;
+      if (!(saved > 0 || skipsTransfer) || seen.has(direct)) continue;
+      // A vehicle returning past the starting landmark can be boarded there.
+      if (ride.legs[0].stops.some((s) => s.code === query.origin)) continue;
+      seen.add(direct);
+      options.push({ walk, ride, base, saved, skipsTransfer });
+      if (direct) break;
+    }
+  }
+  // Keep trade-offs: a longer walk must save more or require fewer rides.
+  return options
+    .filter(
+      (a) =>
+        !options.some((b) => {
+          const costA = a.ride.total ?? Infinity;
+          const costB = b.ride.total ?? Infinity;
+          return (
+            b.walk.meters <= a.walk.meters &&
+            costB <= costA &&
+            b.ride.legs.length <= a.ride.legs.length &&
+            (b.walk.meters < a.walk.meters ||
+              costB < costA ||
+              b.ride.legs.length < a.ride.legs.length)
+          );
+        }),
+    )
+    .sort(
+      (a, b) =>
+        a.walk.meters - b.walk.meters ||
+        a.ride.legs.length - b.ride.legs.length,
+    );
+}
+
+if (typeof module !== "undefined")
+  module.exports = { findTrips, fare, nearbyTrips };

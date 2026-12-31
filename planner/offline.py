@@ -1,12 +1,15 @@
 """A self-contained public city planner for the service worker and file downloads."""
 
 import base64
+import json
 from decimal import Decimal
 from hashlib import sha256
 
 from django.conf import settings
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.template.loader import render_to_string
+from django.views.decorators.cache import cache_control
+from django.views.decorators.gzip import gzip_page
 
 from .fares import INCLUDED_KM, LOCAL_URL, MATRIX_URL, RATES, VEHICLES
 from .forms import TripForm
@@ -76,7 +79,15 @@ def network():
         for passenger, (base, extra) in prices.items()
     ]
     directory = sorted(routes.values(), key=lambda r: (r.line.zfill(3), r.direction))
-    return {"nodes": nodes, "services": services, "rates": rates}, directory
+    walks = json.loads((settings.BASE_DIR / "data/city/walks.json").read_bytes())["nearby"]
+    return {"nodes": nodes, "services": services, "rates": rates, "walks": walks}, directory
+
+
+@gzip_page
+@cache_control(private=True, max_age=300)
+def nearby_network(request):
+    data, _ = network()
+    return JsonResponse(data, json_dumps_params={"separators": (",", ":")})
 
 
 def inline_asset(name):
@@ -114,7 +125,13 @@ def document():
             ),
             "scripts": "\n".join(
                 inline_asset(p)
-                for p in ("vendor/leaflet/leaflet.js", "planner.js", "routing.js", "offline.js")
+                for p in (
+                    "vendor/leaflet/leaflet.js",
+                    "planner.js",
+                    "routing.js",
+                    "nearby.js",
+                    "offline.js",
+                )
             ),
             "licenses": "\n".join(
                 p.read_text(encoding="utf8")

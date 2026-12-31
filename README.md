@@ -14,6 +14,14 @@
 
 ![JeepLink showing Route 21 from Jaro Plaza to SM City Iloilo along mapped streets](docs/planner.png)
 
+## Nearby rides and dark mode
+
+Choose a start and destination as usual. **Nearby rides** checks whether walking to another pickup could lower your fare or turn a two-ride trip into a direct one. Compare walking time, total fare and transfers. If skipping a transfer costs more, the card shows the extra cost. Pick a maximum walk of **300 m**, **500 m** or **1 km**. Open a suggestion and select **Zoom to walk** to see the dashed walking path.
+
+For example, search from **University of Iloilo** to **Molo Plaza** and compare boarding Route 17 at Iloilo Central Market. Suggestions use the starting landmark you select. No GPS is required. There are mapped connections from 80 landmarks. Check local paths, crossings and pickup points before walking.
+
+Use the sun or moon in the header to switch themes. JeepLink follows your device setting at first and remembers your selection and walking limit when local storage is available. Both features work offline.
+
 ## Android app
 
 [Download JeepLink-Iloilo.apk](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.1/JeepLink-Iloilo.apk) and open it on your Android phone. Requires Android 8 or later with a recent Android System WebView.

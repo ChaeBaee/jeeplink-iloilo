@@ -20,6 +20,20 @@ GT Mall Pavia and Robinsons Pavia Terminal are across the highway from each othe
 
 **PD** and **PL** are JeepLink labels for [Pavia–Diversion](https://shemaegomez.com/pavia-diversion-jeepney-route/) and [Pavia–La Paz](https://shemaegomez.com/pavia-la-paz-jeepney-route/). Look for the names on the vehicles. Only the portions from the mall area into the city and back are included. Neither line is a new numbered city route.
 
+## Nearby rides
+
+The [walking compiler](../tools/walks.py) generates [short connections](../data/city/walks.json) from OpenStreetMap using the extract below. It matches landmark pins to nearby street nodes and can use a nearby mapped path when the named road is unsuitable. Distances include the offsets to these nodes. Only the mapped part is drawn. The collector excludes restricted roads, selected service roads and major highways without mapped pedestrian access. These are planning estimates. Pavement, crossings, barriers, stairs and exact boarding sides have not been field-checked.
+
+```overpass
+[out:json][timeout:100];
+way["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_street|service|footway|pedestrian|path|steps|cycleway|primary_link|secondary_link|tertiary_link|trunk|trunk_link)$"]["access"!~"^(private|no|customers|permit|destination|delivery)$"]["foot"!~"^(no|private|customers|use_sidepath)$"](10.668,122.47,10.80,122.61);
+out geom;
+```
+
+Save the raw JSON to `build/walkways.json` and run `python tools/walks.py build/walkways.json` after updating landmarks. The current extract has 544 directed walks from 80 of 102 landmarks. Walking time assumes 75 m/min. Paths over 1 km are excluded.
+
+The browser and Android app use the same comparison code. For trips with a match at the selected start, the planner checks every nearby pickup against the least expensive known fare for that destination, date, passenger and vehicle. A direct ride can also qualify if the start requires a transfer. A longer walk is omitted when another option is at least as cheap and requires no more rides. Fare differences are hidden when either estimate is missing. Online pages request the public network separately and cache it for five minutes. Offline files contain all the required data.
+
 ## How paths are built
 
 [Landmarks](../data/city/landmarks.csv) include a road-name pattern and a transfer flag. [Lines](../data/city/lines.csv) store the sequence of landmark codes and the guide URL. [Paths](../data/city/paths.json) store the directed street vertices and distance for each pair. Each selected leg uses only the portion between boarding and alighting.

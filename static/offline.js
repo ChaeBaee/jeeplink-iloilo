@@ -103,14 +103,6 @@
     };
   }
 
-  function mapLeg({ route, stops }) {
-    const path = stops.slice(1).flatMap((n) => n.path);
-    const points = stops.map((stop, i) => [
-      ...(i ? stop.path.at(-1) : path[0]),
-      stop.name,
-    ]);
-    return { line: route.line, color: route.color, points, path };
-  }
   function renderLeg(leg, i, legs) {
     const { route, stops, terminal, distance, price, alternate } = leg;
     const names = stops.map((n) => escape(n.name));
@@ -162,6 +154,9 @@
         <a href="#map" class="map-link">Show on map ↓</a></div></details>`;
   }
   function renderPage(page, scroll) {
+    document
+      .querySelectorAll(".walk-card[open]")
+      .forEach((c) => (c.open = false));
     const count = Math.ceil(trips.length / 8);
     page = Math.min(count, Math.max(1, page || 1));
     const visible = trips.slice((page - 1) * 8, page * 8);
@@ -199,6 +194,7 @@
       line,
     };
     trips = findTrips(data, query);
+    showNearby(data, query, trips);
     get(".order").hidden = get(".vehicle-tabs").hidden = !!line;
     for (const tab of document.querySelectorAll("[data-vehicle]")) {
       tab.setAttribute("aria-current", String(vehicle === tab.dataset.vehicle));

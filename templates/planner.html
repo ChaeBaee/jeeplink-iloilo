@@ -4,6 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% include "theme.html" %}
   <title>JeepLink Iloilo · Jeepney route & fare planner</title>
   <meta name="description" content="Compare Iloilo City jeepney routes and regular or student fares between Iloilo City landmarks.">
   {% if offline %}
@@ -17,6 +18,10 @@
   <link rel="stylesheet" href="{% static 'app.css' %}">
   <script defer src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
   <script defer src="{% static 'planner.js' %}"></script>
+  {% if city and trips and not overview %}
+  <script defer src="{% static 'routing.js' %}"></script>
+  <script defer src="{% static 'nearby.js' %}"></script>
+  {% endif %}
   {% endif %}
 </head>
 <body>
@@ -28,6 +33,7 @@
       <a href="{% url 'puj_fares' %}"><svg><use href="#bus"/></svg>PUJ fares</a>
       <a href="#routes" data-open="routes"><svg><use href="#lines"/></svg>Routes</a>
       <a href="#about" data-open="about"><svg><use href="#info"/></svg>About</a>
+      {% include "theme_button.html" %}
     </nav>
   </div>
 </header>
@@ -87,6 +93,7 @@
       {% if pavia and not overview %}
         <p class="pavia-note">{% if form.cleaned_data.origin.is_pavia %}For city-bound rides, check the sign at the terminal. The pins mark the highway near each mall. Some units start at Ungka.{% else %}Ask whether the jeepney continues to Pavia. <a href="https://shemaegomez.com/faq/sm-city-to-gt-mall-pavia/">Some trips end at Ungka.</a>{% endif %}</p>
       {% endif %}
+      {% if city and not overview %}<section id="nearby" aria-label="Nearby boarding options" hidden></section>{% endif %}
       {% for trip in trips %}
       <details class="panel trip" {% if forloop.first %}open{% endif %}>
         <summary>
@@ -151,7 +158,8 @@
       <div class="panel map-frame">
         <div id="map" aria-label="Iloilo City route diagram"><p>Map unavailable. See the trip directions for stops.</p></div>
         <button type="button" id="fit" title="Fit full route" aria-label="Fit full route" hidden><svg><use href="#fit-icon"/></svg></button>
-        <div class="legend"><span><i class="origin"></i>Board</span><span><i class="transfer"></i>Transfer</span><span><i class="end"></i>Get off</span></div>
+        <button type="button" id="focus-walk" hidden>Zoom to walk</button>
+        <div class="legend"><span id="walk-legend" hidden><i></i>Walk</span><span><i class="origin"></i>Board</span><span><i class="transfer"></i>Transfer</span><span><i class="end"></i>Get off</span></div>
       </div>
       <p class="hint" id="map-status">{% if offline %}Saved road paths · Tap a stop for its name. Check the boarding side with the driver.{% elif city %}Estimated road path. Confirm the boarding side and any changes with the driver.{% else %}Illustrative demo route.{% endif %}</p>
     </section>
@@ -210,6 +218,8 @@
     <h3>Where the routes come from</h3>
     <p>The 25 lines follow the <a href="https://naro.law.upd.edu.ph/issuances/1644">2023 LTFRB plan</a> and <a href="https://shemaegomez.com/iloilo-city-jeepney-routes/">She Mae Gomez’s commuter guide</a>. Landmark positions, transfers and paths between them are estimates. Check the sign and boarding side locally. Service is not tracked live.</p>
     <p>For <a href="https://shemaegomez.com/faq/ungka-rob-pavia-to-robinsons-place-iloilo-rob-main/">GT Mall and Robinsons Pavia Terminal</a>, check Routes 3, 4 and 22 plus the Pavia–Diversion and Pavia–La Paz services. These extensions follow commuter guides. Confirm the final stop before boarding.</p>
+    <h3>Nearby rides</h3>
+    <p>JeepLink checks mapped walks up to 1 km for a lower fare or a direct ride when your start requires a transfer. It compares the lowest estimated fare from your selected start for the same destination, passenger, vehicle and date. Times assume 75 metres per minute. Paths may include roads without sidewalks or steps. Check crossings, access and pickup points locally.</p>
     <h3>How fares work</h3>
     <p>Choose <b>Modern PUJ</b> for a modern jeepney or minibus. Select <b>Traditional jeepney</b> to compare totals for the same trip. Vehicle availability varies by route.</p>
     <p>The <a href="{{ matrix_url }}">September 28, 2026 rates</a> start at ₱17 regular or ₱13.50 student for a modern PUJ and ₱14 or ₱11.25 for a traditional jeepney. Each base fare covers 4 km. See the <a href="{% url 'puj_fares' %}">fare calculator</a> for the additional rates.</p>
