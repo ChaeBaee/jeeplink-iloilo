@@ -1,0 +1,63 @@
+name: Android APK
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Bundle city routes, maps and fares
+        run: |
+          python -m pip install -r requirements.txt
+          python manage.py migrate
+          python manage.py seed_city
+          python manage.py export_offline
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Build and verify Android package
+        run: |
+          gradle -p android assembleDebug assembleDebugAndroidTest --stacktrace
+          cp android/app/build/outputs/apk/debug/app-debug.apk build/JeepLink-Iloilo.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/JeepLink-Iloilo.apk
+          unzip -p build/JeepLink-Iloilo.apk assets/JeepLink-Iloilo.html | cmp - build/JeepLink-Iloilo.html
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: JeepLink-Android
+          path: build/JeepLink-Iloilo.apk
+          if-no-files-found: error
+      - name: Test first launch, Pavia fares and map on Android
+        run: |
+          sudo chown "$(id -u)" /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager "$image"
+          echo no | avdmanager create avd -n jeep -k "$image"
+          "$ANDROID_HOME/emulator/emulator" @jeep -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'adb emu kill || true' EXIT
+          for attempt in {1..100}; do
+            if ! kill -0 "$emulator_pid"; then cat "$RUNNER_TEMP/emulator.log"; exit 1; fi
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then break; fi
+            sleep 3
+          done
+          adb shell cmd connectivity airplane-mode enable
+          gradle -p android connectedDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Android-test-report
+          path: android/app/build/reports/androidTests/connected/
+          if-no-files-found: ignore

@@ -45,7 +45,9 @@
   if (!fields.date.value) fields.date.value = today;
 
   const portable =
-    location.protocol === "file:" || location.protocol === "content:";
+    location.protocol === "file:" ||
+    location.protocol === "content:" ||
+    location.hostname === "appassets.androidplatform.net";
   if (!portable) get("#reconnect").hidden = false;
   get(".brand").onclick = (e) => {
     e.preventDefault();

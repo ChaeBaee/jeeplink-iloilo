@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application' version '8.13.0'
+}
+
+def plannerFile = rootProject.file('../build/JeepLink-Iloilo.html')
+def copyPlanner = tasks.register('copyPlanner', Sync) {
+    from(plannerFile)
+    into(layout.buildDirectory.dir('generated/planner'))
+}
+
+android {
+    namespace 'io.github.chaebaee.jeeplink'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.chaebaee.jeeplink'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0-preview'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/planner'))
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.named('preBuild') {
+    doFirst {
+        if (!plannerFile.isFile()) {
+            throw new GradleException('Run python manage.py export_offline before building JeepLink.')
+        }
+    }
+    dependsOn(copyPlanner)
+}
+
+dependencies {
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+}

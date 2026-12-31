@@ -9,6 +9,14 @@
 
 ![JeepLink showing Route 21 from Jaro Plaza to SM City Iloilo along mapped streets](docs/planner.png)
 
+## Android app
+
+[Download a test APK from Android builds](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/android.yml?query=branch%3Amain+is%3Asuccess). Sign in to GitHub, open a successful build and download **JeepLink-Android** under **Artifacts**. Unzip it and open **JeepLink-Iloilo.apk** on your Android phone. Requires Android 8 or later with a recent Android System WebView.
+
+The app includes the full planner and maps on first launch. It requests no internet or location permission. Links to external guides open in your browser. To refresh saved routes or prices, install a newer build. These preview builds use temporary debug signing keys, so you may have to uninstall a previous test build first.
+
+See [Android build instructions](android/README.md) to build it yourself.
+
 ## Use it offline
 
 **Portable file** · Open [the latest successful main build](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml?query=branch%3Amain+is%3Asuccess) while signed in to GitHub. Download the **JeepLink-Iloilo** artifact, unzip it and open `JeepLink-Iloilo.html` in a JavaScript-enabled browser. You can also get it from **Offline ready → Download HTML copy** in the running app. The file works without Python, the server or a connection. Some phone file viewers disable JavaScript. Open it in a browser and try a search before traveling.
