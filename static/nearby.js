@@ -113,11 +113,14 @@ function showNearby(data, query, trips) {
         });
         previewWalk?.(option);
       };
-      card.addEventListener("toggle", () => {
-        if (!card.isConnected) return;
+      // Select immediately. A pending toggle from the default trip must not
+      // take the map back after a search and a quick tap on a nearby option.
+      card.querySelector("summary").onclick = (event) => {
+        event.preventDefault();
+        card.open = !card.open;
         if (card.open) preview();
-        else if (!list.querySelector(".walk-card[open]")) restoreTrip?.();
-      });
+        else restoreTrip?.();
+      };
       card.querySelector("a").onclick = preview;
       list.append(card);
     }
