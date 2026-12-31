@@ -44,8 +44,16 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           image="system-images;android-35;google_apis;x86_64"
           sdkmanager "$image"
-          echo no | avdmanager create avd -n jeep -k "$image"
-          "$ANDROID_HOME/emulator/emulator" @jeep -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          export ANDROID_USER_HOME="$RUNNER_TEMP/jeep-android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --force --name jeep --package "$image" --device pixel_5 --path "$ANDROID_AVD_HOME/jeep.avd"
+          if [[ ! -f "$ANDROID_AVD_HOME/jeep.ini" ]]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s/jeep.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/jeep.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx jeep
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd jeep -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'adb emu kill || true' EXIT
           for attempt in {1..100}; do
