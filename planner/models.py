@@ -18,6 +18,10 @@ class Stop(models.Model):
     transfer = models.BooleanField(default=False)
     is_demo = models.BooleanField(default=False)
 
+    @property
+    def is_pavia(self):
+        return self.code in {"c-gtpavia", "c-robpavia"}
+
     def __str__(self):
         return self.name
 
@@ -39,6 +43,10 @@ class Route(SourcedRecord):
     sign = models.CharField(max_length=80)
     color = models.CharField(max_length=7, validators=[RegexValidator(r"^#[0-9a-fA-F]{6}$")])
     is_demo = models.BooleanField(default=False)
+
+    @property
+    def is_provincial(self):
+        return self.line in {"PD", "PL"}
 
     class Meta:
         constraints = [

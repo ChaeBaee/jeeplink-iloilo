@@ -10,10 +10,13 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, transaction
 
+from planner.fares import EFFECTIVE
 from planner.models import FareRule, Route, RouteStop, Stop
 
 DATA = settings.BASE_DIR / "data" / "city"
 SOURCE = "LTFRB MC 2023-036 / She Mae Gomez"
+PAVIA_SOURCE = "She Mae Gomez / Pavia commuter guides"
+PAVIA_COLORS = {"PD": "#096d79", "PL": "#923e69"}
 PALETTE = ("#00796b", "#7146ac", "#1b62ac", "#ac481e", "#9b3560", "#226833")
 
 
@@ -38,11 +41,13 @@ def validate_path(edge, previous):
 def load_network():
     shapes = json.loads((DATA / "paths.json").read_bytes())["lines"]
     lines = list(read_csv("lines.csv"))
-    if [int(r["line"]) for r in lines] != list(range(1, 26)):
-        raise CommandError("Expected lines 1 through 25")
+    if [r["line"] for r in lines] != [str(i) for i in range(1, 26)] + list(PAVIA_COLORS):
+        raise CommandError("Expected lines 1 through 25 and Pavia lines PD and PL")
 
     # Only replace records from this importer. Never overwrite unrelated data.
-    existing = Route.objects.filter(is_demo=False, source=SOURCE, verified_on=None)
+    existing = Route.objects.filter(
+        is_demo=False, source__in=(SOURCE, PAVIA_SOURCE), verified_on=None
+    )
     old_stops = list(existing.values_list("visits__stop_id", flat=True))
     existing.delete()
     Stop.objects.filter(
@@ -80,9 +85,11 @@ def load_network():
                 line=number,
                 direction=direction,
                 sign=line["sign"],
-                source=SOURCE,
+                source=PAVIA_SOURCE if number in PAVIA_COLORS else SOURCE,
                 guide_url=line["guide"],
-                color=PALETTE[(int(number) - 1) % len(PALETTE)],
+                color=PAVIA_COLORS[number]
+                if number in PAVIA_COLORS
+                else PALETTE[(int(number) - 1) % len(PALETTE)],
             )
             route.full_clean()
             route.save()
@@ -115,12 +122,22 @@ def load_network():
                     extra_per_km=extra,
                     source="LTFRB non-aircon modern PUJ guide (estimate)",
                 )
+            for passenger, base, extra in (("regular", 17, "2.40"), ("student", "13.50", "1.92")):
+                FareRule.objects.create(
+                    route=route,
+                    passenger=passenger,
+                    effective_from=EFFECTIVE,
+                    base=base,
+                    included_km=4,
+                    extra_per_km=extra,
+                    source="LTFRB modern jeepney matrix (estimate)",
+                )
     RouteStop.objects.bulk_create(visits)
     return len(stops), len(visits)
 
 
 class Command(BaseCommand):
-    help = "Load the 25-line Iloilo City planning network and local road paths."
+    help = "Load the Iloilo City and Pavia planning network and local road paths."
 
     @transaction.atomic
     def handle(self, **options):
@@ -137,5 +154,7 @@ class Command(BaseCommand):
         ) as exc:
             raise CommandError(f"City import rolled back. {exc}") from exc
         self.stdout.write(
-            self.style.SUCCESS(f"Loaded 25 lines, {stops} landmarks and {visits} visits.")
+            self.style.SUCCESS(
+                f"Loaded 25 city lines and 2 Pavia connections, {stops} landmarks and {visits} visits."
+            )
         )

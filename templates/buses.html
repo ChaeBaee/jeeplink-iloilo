@@ -1,0 +1,56 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bus fare calculator · JeepLink Iloilo</title>
+  <link rel="icon" href="{% static 'jeep.svg' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'app.css' %}">
+</head>
+<body>
+<header><div class="shell d-flex align-items-center justify-content-between">
+  <a href="/" class="brand"><img src="{% static 'jeep.svg' %}" width="40" height="40" alt="">JeepLink<span>Iloilo</span></a>
+  <a href="/" class="back">← Trip planner</a>
+</div></header>
+<main class="shell bus-page">
+  <section class="intro">
+    <div>
+      <span class="demo"><i></i>Fare estimate</span>
+      <h1>Bus fares</h1>
+      <p>Compare regular and student prices for one bus ride.</p>
+    </div>
+  </section>
+  <form class="panel bus-form" method="get">
+    {% for field in form %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}
+    <button class="btn find">Calculate fares</button>
+  </form>
+  {% if prices %}
+  <section class="panel fare-sheet">
+    <h2>Estimated fares for {{ form.cleaned_data.km|floatformat:"-2" }} km</h2>
+    <table class="rate-table">
+      <thead><tr><th>Bus type</th><th>Regular</th><th>Student</th></tr></thead>
+      <tbody>{% for row in prices %}
+        <tr><th scope="row">{{ row.name }}</th><td>₱{{ row.regular|floatformat:2 }}</td><td>₱{{ row.student|floatformat:2 }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    <details class="sources">
+      <summary>View base fares and rates per kilometer</summary>
+      <p>The first 5 km cost the base fare. For each additional started kilometer we add the listed rate, then round the estimate to the nearest ₱0.25.</p>
+      <table class="rate-table">
+        <thead><tr><th>Base + extra km</th><th>Regular</th><th>Student</th></tr></thead>
+        <tbody>{% for row in prices %}
+        <tr><th scope="row">{{ row.name }}</th>
+          <td>₱{{ row.regular_rate.0|floatformat:2 }} + ₱{{ row.regular_rate.1 }}</td>
+          <td>₱{{ row.student_rate.0|floatformat:2 }} + ₱{{ row.student_rate.1 }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </details>
+  </section>
+  {% elif not form.errors %}<p class="panel empty">Fare unavailable for this date. Choose {{ effective|date:"F j, Y" }} or later.</p>{% endif %}
+  <p class="hint">Based on the <a href="{{ matrix_url }}">LTFRB fare tables reported by PTV</a>, effective {{ effective|date:"F j, Y" }}. Check the posted matrix and vehicle class. These estimates do not confirm bus service on a specific route.</p>
+  <p class="hint">Riding from Pavia? <a href="/?origin=gtpavia&amp;destination=sm">GT Mall to SM City</a> · <a href="/?origin=robpavia&amp;destination=libertad">Robinsons Terminal to City Proper</a></p>
+</main>
+</body>
+</html>

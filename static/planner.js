@@ -32,6 +32,8 @@ if (picker && picker.showModal) {
   const query = picker.querySelector("input");
   const choices = picker.querySelector("#choices");
   const aliases = {
+    gtpavia: "GT Mall Pavia GT Town Center Pavia GT Center Ungka",
+    robpavia: "Robinsons Place Pavia Terminal Rob Pavia Robinson Pavia Ungka",
     wvsu: "WVSU West",
     sanag: "USA San Ag",
     upv: "UPV",
@@ -98,7 +100,10 @@ if (picker && picker.showModal) {
     trigger.setAttribute("aria-haspopup", "dialog");
     const title = field === "origin" ? "Starting landmark" : "Destination";
     function sync() {
-      trigger.textContent = select.selectedOptions[0]?.text || title;
+      trigger.textContent =
+        select.value === "c-gtpavia"
+          ? "GT Mall Pavia"
+          : select.selectedOptions[0]?.text || title;
       trigger.setAttribute("aria-label", title + ", " + trigger.textContent);
     }
     select.addEventListener("change", sync);

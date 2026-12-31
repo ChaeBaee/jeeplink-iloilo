@@ -1,10 +1,11 @@
 from dataclasses import dataclass
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from itertools import pairwise
 
 import networkx as nx
 from django.db.models import Prefetch
 
+from .fares import estimate
 from .models import FareRule, Route, RouteStop, Stop
 
 
@@ -24,14 +25,13 @@ class Leg:
     def fare(self):
         if self.rule is None:
             return None
-        extra = max(Decimal(0), self.distance - self.rule.included_km)
-        amount = (
-            self.rule.base
-            + extra.to_integral_value(rounding=ROUND_CEILING) * self.rule.extra_per_km
+        return estimate(
+            self.distance,
+            self.rule.included_km,
+            self.rule.base,
+            self.rule.extra_per_km,
+            quarter=bool(self.route.guide_url),
         )
-        if self.route.guide_url:
-            return (amount * 4).to_integral_value(rounding=ROUND_HALF_UP) / 4
-        return amount
 
     def map_data(self):
         segments = [v.path for v in self.visits[1:]]
@@ -104,7 +104,7 @@ def build_graph(passenger, date, city=False):
             graph.add_edge(a.pk, b.pk, transfer=False, km=b.km - a.km)
         # A city line is one ordered circuit split at a landmark for display.
         # Continue across that point, without reversing or crossing the depot.
-        if city and route.ordered:
+        if city and route.ordered and not route.is_provincial:
             if route.direction == "outbound":
                 outbound[route.line] = route.ordered[-1]
             elif route.line in outbound and len(route.ordered) > 1:
@@ -124,6 +124,8 @@ def make_leg(graph, path):
 
 
 def plan(origin, destination, passenger, date, sort="transfers"):
+    if origin.is_pavia and destination.is_pavia:
+        return []
     graph = build_graph(passenger, date, city=not origin.is_demo)
     options = {}
 

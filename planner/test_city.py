@@ -22,10 +22,10 @@ class CityTests(TestCase):
         return plan(self.stops[a], self.stops[b], passenger, date(2026, 1, 1))
 
     def test_coverage_and_continuity(self):
-        self.assertEqual(len(self.stops), 100)
+        self.assertEqual(len(self.stops), 102)
         routes = Route.objects.prefetch_related("visits")
-        self.assertEqual({r.line for r in routes}, {str(i) for i in range(1, 26)})
-        self.assertEqual(len(routes), 50)
+        self.assertEqual({r.line for r in routes}, {str(i) for i in range(1, 26)} | {"PD", "PL"})
+        self.assertEqual(len(routes), 54)
         for route in routes:
             self.assertTrue(route.guide_url.startswith("https://shemaegomez.com/"))
             visits = list(route.visits.all())
@@ -65,7 +65,7 @@ class CityTests(TestCase):
         self.assertGreater(len(leg.map_data()["path"]), 3)
 
     def test_each_direction_in_directory(self):
-        for i in range(1, 26):
+        for i in [*range(1, 26), "PD", "PL"]:
             response = self.client.get("/", {"line": i})
             self.assertEqual(len(response.context["maps"]), 2)
             self.assertContains(response, f"Route {i} ·")
@@ -79,12 +79,43 @@ class CityTests(TestCase):
         call_command("seed_demo", stdout=StringIO())
         call_command("seed_city", stdout=StringIO())
         self.assertTrue(Stop.objects.filter(pk=unrelated.pk).exists())
-        self.assertEqual(Route.objects.count(), 54)
+        self.assertEqual(Route.objects.count(), 58)
         response = self.client.get("/")
         self.assertNotContains(response, "Demo data")
         self.assertNotContains(response, "JeepLink sample fares")
         self.assertNotContains(response, "Private")
         self.assertContains(response, "25 city routes")
+
+    def test_pavia_boarding_areas(self):
+        for origin in ["gtpavia", "robpavia"]:
+            for dest, expected in [
+                ("sm", {"4", "PD"}),
+                ("isatu", {"22", "PL"}),
+                ("libertad", {"3"}),
+                ("festive", {"4"}),
+            ]:
+                direct = {t.legs[0].route.line for t in self.trips(origin, dest) if not t.transfers}
+                self.assertTrue(expected <= direct, (origin, dest, direct))
+            for dest, expected in [("cpu", "3"), ("strata", "4"), ("plazapaz", "PL")]:
+                self.assertIn(
+                    expected,
+                    [t.legs[0].route.line for t in self.trips(dest, origin) if not t.transfers],
+                )
+        self.assertFalse(self.trips("gtpavia", "robpavia"))
+
+    def test_city_fare_change_and_bus_comparison(self):
+        params = {"origin": "jaro", "destination": "sm", "date": "2026-09-27"}
+        before = self.client.get("/", params)
+        self.assertEqual(before.context["trips"][0].total, Decimal(15))
+        self.assertContains(before, "Bus fares unavailable")
+        params.update(date="2026-09-28", passenger="student")
+        after = self.client.get("/", params)
+        trip = after.context["trips"][0]
+        self.assertEqual(trip.total, Decimal("13.50"))
+        self.assertEqual(trip.legs[0].bus_comparison[1]["student"], Decimal("14.50"))
+        self.assertContains(after, "Compare bus fares")
+        params.update(passenger="regular")
+        self.assertEqual(self.client.get("/", params).context["trips"][0].total, Decimal(17))
 
     def test_rejects_corrupt_paths(self):
         with self.assertRaises(CommandError):

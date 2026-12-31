@@ -3,7 +3,7 @@
 [![Django checks](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml/badge.svg)](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-007668)](LICENSE)
 
-**Find which jeepney to ride in Iloilo City.** Search 100 landmarks across 25 numbered city routes. Compare direct trips and one-transfer options, see where to board and change vehicles, and follow the route on a street map.
+**Find which jeepney to ride in Iloilo City and Pavia.** Search 102 landmarks across 25 numbered city routes and two Pavia services. Compare direct trips and one-transfer options, see where to board and change vehicles, and follow the route on a street map.
 
 > **Independent planning guide.** Route names and corridors draw on [LTFRB MC 2023-036](https://naro.law.upd.edu.ph/issuances/1644) and [She Mae Gomez’s route guide](https://shemaegomez.com/iloilo-city-jeepney-routes/). Road paths, pickup locations, transfers and fares are estimates. Confirm the sign, boarding side and posted fare with the operator.
 
@@ -13,6 +13,9 @@
 
 | Start | Destination | What to try |
 | --- | --- | --- |
+| GT Mall Pavia | SM City Iloilo | Compare Route 4 via Festive Walk and the Pavia–Diversion jeepney. |
+| Robinsons Pavia Terminal | Plaza Libertad | See Route 3 via CPU and Jaro. |
+| Robinsons Pavia Terminal | ISAT U | Compare Route 22 with the Pavia–La Paz jeepney. |
 | Jaro Plaza | SM City Iloilo | Compare Routes 21 and 6. Switch to student pricing. |
 | CPU | Molo Plaza | Check where to change vehicles and compare the fares for both legs. |
 | Molo Plaza | Plaza Libertad | Compare the Baluarte and General Luna routes. |
@@ -20,6 +23,12 @@
 Open **Routes** to look up a landmark or line number. Try **CPU** for Routes 3 and 22, or **25** to compare the outbound and return paths. Every line links to its individual ride guide.
 
 Open a trip to follow its stops on the map. Expand **Route & fare sources** for the source, effective date and verification status. The directions and fare comparison work without JavaScript or map tiles.
+
+## Estimate bus fares
+
+Open **Bus fares** and enter the distance for one ride to compare regular and student prices for six city and provincial bus classes. Or expand **Compare bus fares** on a trip to use that leg’s mapped distance. The calculator uses [fare rates reported by PTV](https://ptvnews.ph/ltfrb-releases-new-matrices-for-puv-fare-hikes-effective-sept-28/) from September 28, 2026. It does not establish that a bus runs along the jeepney route.
+
+[Preview the bus fare calculator](docs/bus-fares.png)
 
 ## Run on Windows
 
@@ -37,7 +46,7 @@ Copy-Item .env.example .env
 & $python manage.py runserver
 ```
 
-Already have the original demo? Run the migration and `seed_city` steps after updating. City routes take priority over the separate fictional network.
+Already using JeepLink? Run the migration and `seed_city` steps after updating to load Pavia stops and the revised fares. City routes take priority over the separate fictional network.
 
 Open [localhost:8000](http://127.0.0.1:8000/). Stop the server with **Ctrl+C**. For later runs from the project folder, use `.\.venv\Scripts\python.exe manage.py runserver`.
 
@@ -46,7 +55,7 @@ The environment is disposable. After stopping Django, delete **only the project�
 ## How it works
 
 - **Routing** uses a directed NetworkX graph. Every stop visit belongs to one route direction. The planner allows one change at a shared landmark marked for transfers.
-- **Pricing** uses the latest applicable rule for each ride on the selected date. The price is a reference estimate for modern non-air-conditioned jeepneys using the [October 2023 LTFRB guide](https://www.ltfrb.gov.ph/wp-content/uploads/2024/11/Fare-Guide_Modernized-Non-Aircon-Provisional-Fare-Increase_08Oct2023.pdf). Trips with a missing fare show **Fare unavailable** and sort after complete totals when comparing prices.
+- **Pricing** uses the latest applicable rule for each ride on the selected date. The trip total estimates modern jeepney fares. Bus comparisons stay separate. Trips with a missing fare show **Fare unavailable** and sort after complete totals when comparing prices.
 - **Maps** use Leaflet and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Road geometry is computed ahead of time from a directed street network. No routing API or location permission is needed.
 
 See [Data and setup notes](docs/data.md) for the CSV format, update process, limitations and PostgreSQL configuration.

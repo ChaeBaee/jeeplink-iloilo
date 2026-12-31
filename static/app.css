@@ -847,3 +847,148 @@ button.form-select {
     padding-right: 48px;
   }
 }
+.pavia-note,
+.bus-compare {
+  background: #ebf6f2;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 0.86rem;
+  padding: 11px 14px;
+  margin: 9px 0 15px;
+}
+.bus-compare {
+  margin: 9px 0;
+  padding: 0;
+  background: none;
+}
+.bus-compare[open] {
+  background: #f2f8f7;
+  padding: 12px;
+}
+.bus-compare summary {
+  color: var(--green);
+  font-weight: 650;
+}
+.bus-compare summary:before {
+  content: "+ ";
+  font-weight: 800;
+}
+.bus-compare[open] summary:before {
+  content: "- ";
+}
+.bus-compare p,
+.route-note {
+  margin-top: 6px;
+}
+.bus-page {
+  max-width: 800px;
+  padding: 20px 0 50px;
+}
+.bus-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 16px;
+  align-items: end;
+  padding: 22px;
+}
+.bus-form label {
+  font-weight: 650;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+.bus-form .form-control {
+  height: 50px;
+  margin-top: 7px;
+  border-radius: 10px;
+  min-width: 0;
+}
+.bus-form .errorlist {
+  color: #a5362a;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.fare-sheet {
+  margin: 24px 0 18px;
+  padding: 24px;
+}
+.rate-table {
+  font-size: 0.94rem;
+  width: 100%;
+  margin: 14px 0;
+}
+.rate-table th,
+.rate-table td {
+  padding: 11px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+.rate-table th:first-child {
+  text-align: left;
+}
+.rate-table th {
+  font-weight: 600;
+}
+.rate-table thead {
+  background: #ebf6f2;
+  color: var(--green);
+}
+.rate-table td {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.bus-compare .rate-table,
+.fare-sheet details .rate-table {
+  font-size: 0.82rem;
+}
+.bus-compare .rate-table th,
+.bus-compare .rate-table td {
+  padding: 6px;
+}
+@media (max-width: 650px) {
+  .bus-form {
+    grid-template-columns: 1fr 1.25fr;
+    padding: 15px;
+    gap: 10px;
+  }
+  .fare-sheet {
+    padding: 15px;
+  }
+  .rate-table {
+    font-size: 0.84rem;
+  }
+  .bus-form .form-control {
+    padding: 6px;
+  }
+  .brand {
+    font-size: 1.05rem;
+  }
+  nav {
+    gap: 10px;
+  }
+  nav a {
+    font-size: 0.8rem;
+  }
+  .back {
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 370px) {
+  .brand img {
+    width: 27px;
+    height: 27px;
+    margin-right: 4px;
+  }
+  .brand {
+    font-size: 0.96rem;
+  }
+  nav {
+    gap: 8px;
+  }
+  nav a {
+    font-size: 0.76rem;
+  }
+  .bus-form {
+    grid-template-columns: 1fr;
+  }
+}

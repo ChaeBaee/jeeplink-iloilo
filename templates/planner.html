@@ -19,6 +19,7 @@
   <div class="shell d-flex align-items-center justify-content-between">
     <a href="/" class="brand"><img src="{% static 'jeep.svg' %}" width="40" height="40" alt="">JeepLink<span>Iloilo</span></a>
     <nav class="d-flex align-items-center">
+      <a href="{% url 'bus_fares' %}"><svg><use href="#bus"/></svg>Bus fares</a>
       <a href="#routes" data-open="routes"><svg><use href="#lines"/></svg>Routes</a>
       <a href="#about" data-open="about"><svg><use href="#info"/></svg>About</a>
     </nav>
@@ -28,9 +29,9 @@
 <main class="shell">
   <section class="intro">
     <div>
-      <a class="demo" href="#about" data-open="about"><i></i>{% if city %}25 city routes · Planning guide{% else %}Demo data{% endif %}</a>
+      <a class="demo" href="#about" data-open="about"><i></i>{% if city %}25 city routes + Pavia{% else %}Demo data{% endif %}</a>
       <h1>Plan your jeepney trip</h1>
-      <p>Find routes and compare fares across Iloilo City.</p>
+      <p>Find routes and compare fares in Iloilo City and Pavia.</p>
     </div>
     <img src="{% static 'city.svg' %}" alt="">
   </section>
@@ -61,7 +62,10 @@
           {{ form.sort }}<noscript><button>Sort</button></noscript>
         </form>{% endif %}
       </div>
-      {% if city and not overview %}<p class="estimate">Estimated modern non-AC fares · <a href="#about" data-open="about">How fares work</a></p>{% endif %}
+      {% if city and not overview %}<p class="estimate">Estimated modern jeepney fares · <a href="#about" data-open="about">How fares work</a></p>{% endif %}
+      {% if pavia and not overview %}
+        <p class="pavia-note">{% if form.cleaned_data.origin.is_pavia %}For city-bound rides, check the sign at the terminal. The pins mark the highway near each mall. Some units start at Ungka.{% else %}Ask whether the jeepney continues to Pavia. <a href="https://shemaegomez.com/faq/sm-city-to-gt-mall-pavia/">Some trips end at Ungka.</a>{% endif %}</p>
+      {% endif %}
       {% for trip in trips %}
       <details class="panel trip" {% if forloop.first %}open{% endif %}>
         <summary>
@@ -85,6 +89,8 @@
             </div>
             <p>Toward {{ leg.terminal }} · {{ leg.distance|floatformat:"-2" }} km</p>
             {% if city %}<p class="guide-links"><a href="{{ leg.route.guide_url }}" target="_blank" rel="noopener">Ride guide ↗</a>{% if not overview %} · <a href="?line={{ leg.route.line }}#results">Full route</a>{% endif %}</p>{% endif %}
+            {% if leg.route.is_provincial %}<p class="route-note">{{ leg.route.line }} is a planner label. Look for “{% if leg.route.line == "PD" %}Pavia Diversion{% else %}Pavia La Paz{% endif %}” on the vehicle.</p>{% endif %}
+            {% if city and not overview %}{% include "bus_comparison.html" %}{% endif %}
             {% if leg.stops|length > 2 %}
             <details class="via" {% if overview %}open{% endif %}><summary>View stops</summary>
               <ol>{% for stop in leg.stops|slice:"1:-1" %}<li>{{ stop }}</li>{% endfor %}</ol>
@@ -98,8 +104,8 @@
             <summary><svg><use href="#info"/></svg>Route{% if not overview %} &amp; fare{% endif %} sources</summary>
             {% for leg in trip.legs %}
             <p><b>{{ leg.route.line }} · {{ leg.route.get_direction_display }}</b><br>
-            Route — {% if city %}<a href="https://naro.law.upd.edu.ph/issuances/1644">LTFRB MC 2023-036</a> · <a href="{{ leg.route.guide_url }}">She Mae Gomez</a><br>Street paths estimated from OpenStreetMap{% else %}{{ leg.route.source }}{% endif %}<br>Last verified — {{ leg.route.verified_on|date:"M j, Y"|default:"Unverified" }}<br>
-            {% if leg.rule %}Fare — {{ leg.rule.source }} (from {{ leg.rule.effective_from|date:"M j, Y" }})<br>
+            Route — {% if city %}{% if not leg.route.is_provincial %}<a href="https://naro.law.upd.edu.ph/issuances/1644">LTFRB MC 2023-036</a> · {% endif %}<a href="{{ leg.route.guide_url }}">She Mae Gomez</a><br>Street paths estimated from OpenStreetMap{% else %}{{ leg.route.source }}{% endif %}<br>Last verified — {{ leg.route.verified_on|date:"M j, Y"|default:"Unverified" }}<br>
+            {% if leg.rule %}Fare — {% if leg.rule.effective_from == effective %}<a href="{{ matrix_url }}">{{ leg.rule.source }}</a>{% else %}{{ leg.rule.source }}{% endif %} (from {{ leg.rule.effective_from|date:"M j, Y" }})<br>
             Last verified — {{ leg.rule.verified_on|date:"M j, Y"|default:"Unverified" }}
             {% elif not overview %}Fare unavailable for this passenger and date.{% endif %}</p>
             {% endfor %}
@@ -124,7 +130,7 @@
   </div>
   {{ maps|json_script:"map-data" }}
   {% elif not form.errors %}
-    <section class="panel empty"><h2>No matching trip</h2><p>Try another landmark. The planner covers direct rides and one transfer.</p><a href="#routes" data-open="routes">Browse routes</a></section>
+    <section class="panel empty"><h2>No matching trip</h2><p>{% if form.cleaned_data.origin.is_pavia and form.cleaned_data.destination.is_pavia %}These malls share a boarding area. Choose a city landmark to see rides from Pavia.{% else %}Try another landmark. The planner covers direct rides and one transfer.{% endif %}</p><a href="#routes" data-open="routes">Browse routes</a></section>
   {% endif %}
   {% else %}
     <section class="panel empty"><h2>No stops loaded yet</h2>Run <code>python manage.py seed_city</code> to load Iloilo City routes.</section>
@@ -134,7 +140,7 @@
     <div class="picker-head">
       <button class="close" type="button" aria-label="Close">×</button>
       <h2 id="pick-title">Choose a landmark</h2>
-      <input class="form-control" type="search" placeholder="Search 100 landmarks" aria-label="Search landmarks" autofocus>
+      <input class="form-control" type="search" placeholder="Search 102 landmarks" aria-label="Search landmarks" autofocus>
     </div>
     <div id="choices"></div>
   </dialog>
@@ -142,7 +148,7 @@
   <div id="routes" class="reference panel">
     <a href="/" class="close" aria-label="Close">×</a><h2>{% if city %}What to ride{% else %}Demo routes{% endif %}</h2>
     {% if city %}
-    <p>Search 25 city routes by landmark, route number or destination.</p>
+    <p>Search 25 city routes and two Pavia services by landmark, route number or destination. PD and PL are local labels for the Pavia–Diversion and Pavia–La Paz jeepneys.</p>
     <input type="search" id="filter" class="form-control" placeholder="Try CPU, SM City or 21" aria-label="Search routes" hidden>
     <p id="no-matches" hidden>No route matches. Try a nearby landmark.</p>
     {% endif %}
@@ -175,8 +181,10 @@
     {% if city %}
     <h3>Where the routes come from</h3>
     <p>The 25 lines follow the <a href="https://naro.law.upd.edu.ph/issuances/1644">2023 LTFRB plan</a> and <a href="https://shemaegomez.com/iloilo-city-jeepney-routes/">She Mae Gomez’s commuter guide</a>. Landmark positions, transfers and paths between them are estimates. Check the sign and boarding side locally. Service is not tracked live.</p>
+    <p>For <a href="https://shemaegomez.com/faq/ungka-rob-pavia-to-robinsons-place-iloilo-rob-main/">GT Mall and Robinsons Pavia Terminal</a>, check Routes 3, 4 and 22 plus the Pavia–Diversion and Pavia–La Paz services. These extensions follow commuter guides. Confirm the final stop before boarding.</p>
     <h3>How fares work</h3>
-    <p>The <a href="https://www.ltfrb.gov.ph/wp-content/uploads/2024/11/Fare-Guide_Modernized-Non-Aircon-Provisional-Fare-Increase_08Oct2023.pdf">LTFRB modern non-aircon guide</a> dated October 8, 2023 gives ₱15 regular or ₱12 student for 4 km. We estimate each additional started kilometer at ₱1.80 or ₱1.44 and round to the nearest ₱0.25. Vehicle types and posted fares may differ.</p>
+    <p>From September 28, 2026, the <a href="{{ matrix_url }}">modern jeepney rates</a> are ₱17 regular or ₱13.50 student for 4 km, then ₱2.40 or ₱1.92 per additional km. Earlier dates use the <a href="https://www.ltfrb.gov.ph/wp-content/uploads/2024/11/Fare-Guide_Modernized-Non-Aircon-Provisional-Fare-Increase_08Oct2023.pdf">2023 non-aircon guide</a> when applicable. Estimates round to the nearest ₱0.25. Check the posted matrix.</p>
+    <p>Use the <a href="{% url 'bus_fares' %}">bus fare calculator</a> for city and provincial buses. Modern jeepneys that look like minibuses may still charge jeepney fares.</p>
     {% else %}
     <h3>For demonstration only</h3>
     <p>All signs, stops, transfer points, distances and prices are illustrative. No operator has verified them. Confirm real trips with a local operator.</p>

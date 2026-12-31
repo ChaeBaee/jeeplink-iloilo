@@ -1,6 +1,21 @@
+from decimal import Decimal
+
 from django import forms
 
 from .models import PASSENGERS, Stop
+
+
+class BusFareForm(forms.Form):
+    km = forms.DecimalField(
+        label="Ride distance (km)",
+        min_value=Decimal("0.01"),
+        max_value=1000,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"class": "form-control", "inputmode": "decimal"}),
+    )
+    date = forms.DateField(
+        label="Trip date", widget=forms.DateInput(attrs={"type": "date", "class": "form-control"})
+    )
 
 
 class TripForm(forms.Form):
