@@ -22,12 +22,126 @@ for (const section of document.querySelectorAll(".reference")) {
   });
 }
 
+const normalize = (value) =>
+  value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[^a-z0-9]/g, "");
+const picker = document.querySelector("#picker");
+if (picker && picker.showModal) {
+  const query = picker.querySelector("input");
+  const choices = picker.querySelector("#choices");
+  const aliases = {
+    wvsu: "WVSU West",
+    sanag: "USA San Ag",
+    upv: "UPV",
+    icc: "Gaisano ICC",
+    festive: "Megaworld Festive Walk Mall IBP",
+    rj: "Robinsons Place Jaro",
+    libertad: "City Proper",
+    molo: "Molo Mansion",
+    market: "Public Market",
+    sm: "SM Mandurriao",
+    iloicon: "ICON",
+    idc: "IDC",
+    wvmc: "WVMC Western",
+    doctors: "IDH",
+    villa: "Villa Arevalo",
+    ui: "UI",
+    lapaz: "La Paz Public Market",
+    capitol: "Provincial Capitol Museum",
+    plazapaz: "La Paz District Plaza",
+  };
+  let active;
+  const update = () => {
+    choices.replaceChildren();
+    const term = normalize(query.value);
+    for (const option of active.options) {
+      const key = option.value.slice(2);
+      if (
+        !option.value ||
+        !normalize(option.text + " " + (aliases[key] || "")).includes(term)
+      )
+        continue;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = option.text;
+      if (option.selected) button.setAttribute("aria-current", "true");
+      button.onclick = () => {
+        active.value = option.value;
+        active.dispatchEvent(new Event("change"));
+        picker.close();
+      };
+      choices.append(button);
+    }
+    if (!choices.childElementCount)
+      choices.textContent = "No match. Try a nearby landmark.";
+    choices.scrollTop = 0;
+  };
+  query.addEventListener("input", update);
+  query.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      choices.querySelector("button")?.click();
+    }
+  });
+  picker.querySelector("button").onclick = () => picker.close();
+  picker.addEventListener("click", (e) => {
+    if (e.target === picker) picker.close();
+  });
+  for (const field of ["origin", "destination"]) {
+    const select = document.querySelector("#id_" + field);
+    if (!select) continue;
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "form-select";
+    trigger.setAttribute("aria-haspopup", "dialog");
+    const title = field === "origin" ? "Starting landmark" : "Destination";
+    function sync() {
+      trigger.textContent = select.selectedOptions[0]?.text || title;
+      trigger.setAttribute("aria-label", title + ", " + trigger.textContent);
+    }
+    select.addEventListener("change", sync);
+    window.addEventListener("pageshow", sync);
+    select.hidden = true;
+    select.required = false;
+    select.after(trigger);
+    sync();
+    trigger.onclick = () => {
+      active = select;
+      picker.querySelector("h2").textContent = title;
+      query.value = "";
+      update();
+      picker.showModal();
+    };
+  }
+}
+
+const filter = document.querySelector("#filter");
+if (filter) {
+  filter.hidden = false;
+  const entries = [...document.querySelectorAll(".directory")];
+  filter.addEventListener("input", () => {
+    const q = normalize(filter.value);
+    let matches = 0;
+    for (const entry of entries) {
+      entry.hidden = /^\d+$/.test(q)
+        ? Number(entry.dataset.line) !== Number(q)
+        : !normalize(entry.textContent).includes(q);
+      if (!entry.hidden) matches++;
+    }
+    document.querySelector("#no-matches").hidden = matches > 0;
+  });
+}
+
 const swap = document.querySelector(".swap");
 if (swap) {
   swap.hidden = false;
   swap.addEventListener("click", () => {
     const { origin, destination } = document.querySelector("#search").elements;
     [origin.value, destination.value] = [destination.value, origin.value];
+    for (const select of [origin, destination])
+      select.dispatchEvent(new Event("change"));
   });
 }
 const sort = document.querySelector("#id_sort");
@@ -50,7 +164,7 @@ if (cards.length && window.L) {
   });
   tiles.on("tileerror", () => {
     document.querySelector("#map-status").textContent =
-      "Some map tiles are unavailable. The line connects sample stops only.";
+      "Some street tiles are unavailable. See the directions for the route.";
   });
   tiles.addTo(map);
   const layer = L.layerGroup().addTo(map);
@@ -71,15 +185,22 @@ if (cards.length && window.L) {
   function showTrip(legs) {
     layer.clearLayers();
     const stops = [];
-    legs.forEach(({ points, color }, i) => {
-      const path = points.map(([lat, lng]) => [lat, lng]);
-      L.polyline(path, { color: "white", weight: 10 }).addTo(layer);
-      L.polyline(path, { color, weight: 6 }).addTo(layer);
+    legs.forEach(({ points, path, color }, i) => {
+      if (path.length) {
+        stops.push(...path);
+        L.polyline(path, { color: "white", weight: 10 }).addTo(layer);
+        L.polyline(path, { color, weight: 6 }).addTo(layer);
+      }
       points.forEach(([lat, lng, name], j) => {
-        if (i && !j) return;
+        const pickup = i && !j;
+        if (
+          pickup &&
+          legs[i - 1].points.at(-1).slice(0, 2).join() === [lat, lng].join()
+        )
+          return;
         const start = !i && !j;
         const last = j === points.length - 1;
-        const transfer = last && i < legs.length - 1;
+        const transfer = pickup || (last && i < legs.length - 1);
         const point = [lat, lng];
         stops.push(point);
         const markerColor = start
@@ -90,7 +211,9 @@ if (cards.length && window.L) {
               ? "#e55334"
               : color;
         const label = document.createElement("span");
-        label.textContent = name;
+        label.textContent = pickup
+          ? "Board " + legs[i].line + " here · " + name
+          : name;
         const major = start || last;
         L.circleMarker(point, {
           radius: major ? 9 : 5,

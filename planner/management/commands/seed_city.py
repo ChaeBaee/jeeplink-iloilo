@@ -1,0 +1,141 @@
+import csv
+import json
+from decimal import Decimal
+from itertools import pairwise
+from math import hypot
+from urllib.parse import urlparse
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.management.base import BaseCommand, CommandError
+from django.db import IntegrityError, transaction
+
+from planner.models import FareRule, Route, RouteStop, Stop
+
+DATA = settings.BASE_DIR / "data" / "city"
+SOURCE = "LTFRB MC 2023-036 / She Mae Gomez"
+PALETTE = ("#00796b", "#7146ac", "#1b62ac", "#ac481e", "#9b3560", "#226833")
+
+
+def read_csv(name):
+    with (DATA / name).open(encoding="utf-8", newline="") as stream:
+        yield from csv.DictReader(stream, strict=True)
+
+
+def validate_path(edge, previous):
+    points = edge["points"]
+    if len(points) < 2 or (previous and points[0] != previous):
+        raise CommandError("Broken road geometry")
+    for lat, lon in points:
+        if not (10.65 < lat < 10.81 and 122.46 < lon < 122.62):
+            raise CommandError("Point outside the city extract")
+    length = sum(hypot(110610 * (a[0] - b[0]), 109390 * (a[1] - b[1])) for a, b in pairwise(points))
+    if edge["meters"] < 10 or round(length) != edge["meters"]:
+        raise CommandError("Inconsistent segment length")
+    return points
+
+
+def load_network():
+    shapes = json.loads((DATA / "paths.json").read_bytes())["lines"]
+    lines = list(read_csv("lines.csv"))
+    if [int(r["line"]) for r in lines] != list(range(1, 26)):
+        raise CommandError("Expected lines 1 through 25")
+
+    # Only replace records from this importer. Never overwrite unrelated data.
+    existing = Route.objects.filter(is_demo=False, source=SOURCE, verified_on=None)
+    old_stops = list(existing.values_list("visits__stop_id", flat=True))
+    existing.delete()
+    Stop.objects.filter(
+        pk__in=old_stops, is_demo=False, code__startswith="c-", routestop__isnull=True
+    ).delete()
+    stops = {}
+    for item in read_csv("landmarks.csv"):
+        key = item["code"]
+        stop = Stop(
+            code=f"c-{key}",
+            name=item["name"],
+            latitude=item["latitude"],
+            longitude=item["longitude"],
+            transfer={"yes": True, "no": False}[item["transfer"]],
+        )
+        stop.full_clean()
+        stop.save()
+        stops[key] = stop
+
+    visits = []
+    for line in lines:
+        number = line["line"]
+        guide = urlparse(line["guide"])
+        if guide.scheme != "https" or guide.netloc != "shemaegomez.com":
+            raise CommandError("Invalid guide link")
+        previous = None
+        for direction in ("outbound", "return"):
+            codes = line[direction].split()
+            edges = shapes[number][direction]
+            if len(codes) != len(edges) + 1 or len(codes) < 2:
+                raise CommandError(f"Shape mismatch on line {number}")
+            if previous and codes[0] != line["outbound"].split()[-1]:
+                raise CommandError("Mismatched turnaround")
+            route = Route(
+                line=number,
+                direction=direction,
+                sign=line["sign"],
+                source=SOURCE,
+                guide_url=line["guide"],
+                color=PALETTE[(int(number) - 1) % len(PALETTE)],
+            )
+            route.full_clean()
+            route.save()
+            meters = 0
+            for i, code in enumerate(codes):
+                points = []
+                if i:
+                    edge = edges[i - 1]
+                    if (edge["from"], edge["to"]) != (codes[i - 1], code):
+                        raise CommandError(f"Outdated path on line {number}. Rebuild paths.json.")
+                    points = validate_path(edge, previous)
+                    meters += edges[i - 1]["meters"]
+                    previous = points[-1]
+                visits.append(
+                    RouteStop(
+                        route=route,
+                        stop=stops[code],
+                        sequence=i + 1,
+                        path=points,
+                        km=Decimal(meters).scaleb(-3).quantize(Decimal("0.01")),
+                    )
+                )
+            for passenger, base, extra in (("regular", 15, "1.80"), ("student", 12, "1.44")):
+                FareRule.objects.create(
+                    route=route,
+                    passenger=passenger,
+                    effective_from="2023-10-08",
+                    base=base,
+                    included_km=4,
+                    extra_per_km=extra,
+                    source="LTFRB non-aircon modern PUJ guide (estimate)",
+                )
+    RouteStop.objects.bulk_create(visits)
+    return len(stops), len(visits)
+
+
+class Command(BaseCommand):
+    help = "Load the 25-line Iloilo City planning network and local road paths."
+
+    @transaction.atomic
+    def handle(self, **options):
+        try:
+            stops, visits = load_network()
+        except (
+            KeyError,
+            ValueError,
+            TypeError,
+            IntegrityError,
+            ValidationError,
+            csv.Error,
+            OSError,
+        ) as exc:
+            raise CommandError(f"City import rolled back. {exc}") from exc
+        self.stdout.write(
+            self.style.SUCCESS(f"Loaded 25 lines, {stops} landmarks and {visits} visits.")
+        )

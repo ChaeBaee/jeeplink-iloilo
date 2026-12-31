@@ -3,19 +3,21 @@
 [![Django checks](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml/badge.svg)](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-007668)](LICENSE)
 
-**A jeepney route and fare planner for Iloilo City.** Pick two landmarks to see which sign to look for, where to board, where to change jeepneys and how much to pay for each ride. Compare direct trips and one-transfer options with regular or student fares.
+**Find which jeepney to ride in Iloilo City.** Search 100 landmarks across 25 numbered city routes. Compare direct trips and one-transfer options, see where to board and change vehicles, and follow the route on a street map.
 
-> **Demo only.** The two sample lines use familiar landmarks, fictional services and unverified prices. Confirm your trip with a local operator before traveling.
+> **Independent planning guide.** Route names and corridors draw on [LTFRB MC 2023-036](https://naro.law.upd.edu.ph/issuances/1644) and [She Mae Gomez’s route guide](https://shemaegomez.com/iloilo-city-jeepney-routes/). Road paths, pickup locations, transfers and fares are estimates. Confirm the sign, boarding side and posted fare with the operator.
 
-![JeepLink comparing a direct ride from Jaro Plaza to Molo Plaza with a transfer at SM City Iloilo](docs/planner.png)
+![JeepLink showing Route 21 from Jaro Plaza to SM City Iloilo along mapped streets](docs/planner.png)
 
 ## Try a trip
 
 | Start | Destination | What to try |
 | --- | --- | --- |
-| Jaro Plaza | Molo Plaza | Compare the ₱20 direct ride with the ₱27 connection at regular rates. |
-| Jaro Plaza | Villa Plaza | Select **Student** to see the two fares of ₱11.20 and ₱16.80. |
-| Molo Plaza | Jaro Plaza | Check the return sign, then pick a date before 2025 to see how missing fares appear. |
+| Jaro Plaza | SM City Iloilo | Compare Routes 21 and 6. Switch to student pricing. |
+| CPU | Molo Plaza | Check where to change vehicles and compare the fares for both legs. |
+| Molo Plaza | Plaza Libertad | Compare the Baluarte and General Luna routes. |
+
+Open **Routes** to look up a landmark or line number. Try **CPU** for Routes 3 and 22, or **25** to compare the outbound and return paths. Every line links to its individual ride guide.
 
 Open a trip to follow its stops on the map. Expand **Route & fare sources** for the source, effective date and verification status. The directions and fare comparison work without JavaScript or map tiles.
 
@@ -31,9 +33,11 @@ $python = ".\.venv\Scripts\python.exe"
 & $python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 & $python manage.py migrate
-& $python manage.py seed_demo
+& $python manage.py seed_city
 & $python manage.py runserver
 ```
+
+Already have the original demo? Run the migration and `seed_city` steps after updating. City routes take priority over the separate fictional network.
 
 Open [localhost:8000](http://127.0.0.1:8000/). Stop the server with **Ctrl+C**. For later runs from the project folder, use `.\.venv\Scripts\python.exe manage.py runserver`.
 
@@ -41,9 +45,9 @@ The environment is disposable. After stopping Django, delete **only the project�
 
 ## How it works
 
-- **Routing** uses a directed NetworkX graph. Every stop visit belongs to one route direction. A rider can switch lines once at an explicitly designated interchange.
-- **Pricing** uses the latest applicable rule for each ride on the selected date. The planner uses decimal pesos. Trips with a missing fare show **Fare unavailable** and sort after complete totals when comparing prices.
-- **Maps** use Leaflet and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Lines connect sample stops and do not trace the streets a driver would take.
+- **Routing** uses a directed NetworkX graph. Every stop visit belongs to one route direction. The planner allows one change at a shared landmark marked for transfers.
+- **Pricing** uses the latest applicable rule for each ride on the selected date. The price is a reference estimate for modern non-air-conditioned jeepneys using the [October 2023 LTFRB guide](https://www.ltfrb.gov.ph/wp-content/uploads/2024/11/Fare-Guide_Modernized-Non-Aircon-Provisional-Fare-Increase_08Oct2023.pdf). Trips with a missing fare show **Fare unavailable** and sort after complete totals when comparing prices.
+- **Maps** use Leaflet and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Road geometry is computed ahead of time from a directed street network. No routing API or location permission is needed.
 
 See [Data and setup notes](docs/data.md) for the CSV format, update process, limitations and PostgreSQL configuration.
 
@@ -55,8 +59,8 @@ See [Data and setup notes](docs/data.md) for the CSV format, update process, lim
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-GitHub Actions runs checks, migrations, the sample import and tests on pushes and pull requests. Tests use an isolated database and require no live services.
+GitHub Actions runs checks, migrations, both data imports and tests on pushes and pull requests. Tests use an isolated database and require no live services.
 
 ## License
 
-[MIT](LICENSE) for the project code and sample data. [Bootstrap](static/vendor/bootstrap/LICENSE) and [Leaflet](static/vendor/leaflet/LICENSE) retain their own licenses. The map in the screenshot is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+[MIT](LICENSE) covers project code. Geographic data derived from OpenStreetMap is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Bootstrap](static/vendor/bootstrap/LICENSE) and [Leaflet](static/vendor/leaflet/LICENSE) retain their own licenses. The map in the screenshot is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

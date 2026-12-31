@@ -1,0 +1,101 @@
+code,name,latitude,longitude,road,transfer
+obrero,Barrio Obrero Gym,10.69945,122.58757,everlasting,no
+jnhs,Jalandoni Memorial NHS,10.70374,122.57532,divinagracia|rizal|abanilla,no
+lapuz,Lapuz Sur,10.70177,122.57521,rizal,no
+drilon,Drilon Bridge,10.70150,122.57100,muelle|drilon|rizal,no
+capitol,Provincial Capitol / Museo Iloilo,10.70283,122.56815,bonifacio|muelle,yes
+amigo,Citadines / Amigo,10.69833,122.56893,montinola,yes
+socorro,Socorro Drug / Plazoleta Gay,10.69623,122.56917,basa|caram|ledesma,yes
+guanco,Gaisano Guanco,10.69218,122.56996,guanco,no
+ui,University of Iloilo (PHINMA),10.69180,122.57087,rizal,no
+market,Iloilo Central Market,10.69225,122.56919,rizal|caram,yes
+delgado,SM Delgado,10.69852,122.56773,valeria,yes
+atrium,The Atrium / Casa Real,10.70146,122.56825,general luna|valeria,yes
+villa,Villa Plaza / Arevalo Church,10.68718,122.51669,yulo|quezon|bonifacio,yes
+baybay,Villa Baybay / Total,10.68062,122.51744,yulo|south coastal,no
+calumpang,Calumpang,10.68167,122.53753,south coastal,no
+baluarte,Baluarte,10.69208,122.54940,south coastal|lopez jaena,yes
+tanza,Tanza Church area,10.69380,122.55840,rizal|ledesma,yes
+super,Terminal Market (Super),10.69347,122.56410,de leon|fuentes,yes
+robinsons,Robinsons Place Iloilo,10.69447,122.56540,ledesma|de leon|mabini|quezon,yes
+libertad,Plaza Libertad / City Hall,10.69264,122.57367,basa|zamora|rizal,yes
+unitop,Unitop Iloilo,10.69615,122.56799,ledesma,no
+hijas,Colegio de las Hijas de Jesus,10.69458,122.56251,ledesma,no
+fishport,Fish Port junction,10.69283,122.55542,rizal|infante|lopez jaena,yes
+ungka,Ungka Terminal,10.74599,122.53912,benigno,yes
+cpu,CPU / Central Philippine University,10.73083,122.55203,lopez jaena,yes
+jaro,Jaro Plaza / Cathedral,10.72440,122.55733,plaza rizal|washington|luna,yes
+rj,Robinsons Jaro,10.72151,122.55880,eugenio lopez|luna,yes
+wvsu,West Visayas State University,10.71420,122.56308,luna,yes
+clement,St. Clement’s Church,10.70990,122.56600,luna,no
+gaisano,Gaisano City La Paz,10.70692,122.56722,luna,yes
+justice,Hall of Justice,10.70488,122.56810,bonifacio,no
+sunburst,Sunburst Park / Calle Real,10.69379,122.57194,basa,no
+fort,Fort San Pedro,10.68840,122.58003,fort san pedro,no
+parola,Parola / Guimaras Ferry Terminal,10.69232,122.58290,fort san pedro,yes
+lapaz,La Paz Market,10.70914,122.56769,huervana|rizal,yes
+spur,Airport Road junction,10.72305,122.54935,airport|benigno,no
+festive,Festive Walk Transport Hub,10.71700,122.54719,megaworld|festive walk,yes
+taft,Taft / Iloilo Integrated School,10.71933,122.55020,taft,no
+zuri,Zuri Hotel,10.71627,122.55226,benigno,no
+sm,SM City Iloilo,10.71366,122.55213,benigno,yes
+plazuela,Plazuela de Iloilo,10.71151,122.55150,benigno|tijam,no
+smallville,Smallville,10.70547,122.55251,benigno,yes
+esplanade,Iloilo River Esplanade 1,10.70220,122.55335,benigno,no
+upv,UP Visayas City Campus,10.69972,122.55427,general luna|infante|benigno|del pilar,yes
+doctors,Iloilo Doctors’ Hospital,10.69716,122.55425,infante,yes
+mary,Marymart,10.69697,122.56780,valeria,yes
+icc,Gaisano ICC,10.70962,122.55193,benigno|east service,yes
+strata,SM Strata / Injap Tower,10.71272,122.55243,benigno|east service,yes
+sanag,University of San Agustin,10.70060,122.56234,general luna,yes
+paul,St. Paul’s Hospital,10.70147,122.56671,general luna,no
+atria,Atria Park District / Seda,10.70747,122.54885,pison,yes
+lanit,Lanit / Radial Road,10.76910,122.56695,metro iloilo,no
+quintin,Quintin Salas / Savemore,10.74117,122.56325,quintin|macarthur,yes
+angelicum,Angelicum School,10.73176,122.55865,macarthur,no
+smallmarket,Jaro Small Market,10.72889,122.55725,simeon,yes
+hyper,SM Hypermarket Jaro,10.72036,122.56109,comision,yes
+compania,Compania,10.68801,122.53580,compania,no
+asilo,Asilo de Molo,10.69368,122.53582,avanceña,no
+molo,Molo Plaza / Molo Church,10.69689,122.54370,lopez jaena|jocson|san pedro|locsin|del pilar,yes
+idc,Iloilo Doctors’ College,10.69658,122.55307,timawa,no
+mohon,Mohon Terminal,10.69268,122.49974,osmeña,yes
+camina,Camiña Balay nga Bato,10.68965,122.51494,osmeña,no
+arevalo,Arevalo Elementary School,10.68943,122.51698,jocson|osmeña,no
+gt,GT Mall Molo,10.69673,122.54568,del pilar,yes
+icnhs,Iloilo City National High School,10.69772,122.54959,del pilar,no
+jb,JBLFMU Molo,10.69853,122.55311,del pilar,no
+buntatala,Buntatala / Spousal Church,10.77142,122.58449,macarthur|iloilo-capiz,no
+tagbak,Tagbak Terminal,10.76160,122.57695,macarthur,yes
+ceres,Ceres Northbound Terminal,10.75434,122.57167,macarthur,yes
+superjaro,Iloilo Supermart Jaro,10.73355,122.56056,macarthur,no
+gym,San Agustin Gym,10.69840,122.56117,jalandoni,no
+ticud,Ticud Terminal,10.71372,122.58188,baldoza|narciso,no
+plazapaz,La Paz Plaza,10.71174,122.57067,huervana|lopez jaena|jereos,yes
+jereos,Jereos,10.71600,122.56950,jereos,no
+isatu,ISAT U,10.71545,122.56662,burgos,yes
+mandurriao,Mandurriao Plaza,10.71724,122.53698,oñate|guzman|perfecto,yes
+phhc,PHHC / Mandurriao,10.71900,122.53900,benedicto,no
+wvmc,Western Visayas Medical Center,10.71881,122.54179,abeto,yes
+iloicon,Iloilo Convention Center,10.71460,122.54482,megaworld,no
+ganzon,Ganzon Rotonda,10.69900,122.54932,rotonda|del pilar,no
+hibao,Hibao-an Norte,10.73980,122.51820,guzman,yes
+hibaoschool,Hibao-an Integrated School,10.73181,122.52351,guzman,no
+tabucan,Tabucan,10.70400,122.54304,mapa,no
+carpenter,Carpenter Bridge / Medical City,10.70082,122.54302,locsin|mapa,yes
+bitoon,Bito-on / Philippine Science HS,10.75382,122.58775,narciso|metropolis,yes
+balabago,Balabago Elementary School,10.73929,122.58007,balabago,no
+cubay,Cubay,10.73280,122.56695,cubay,no
+tatoy,Tatoy’s Manokan,10.68020,122.51074,south coastal,no
+avbon,Arevalo / Bonifacio,10.68704,122.51700,bonifacio|quezon,no
+coastal,Coastal Road / Balabago,10.73700,122.58000,narciso,no
+loboc,Loboc / Port Road,10.70751,122.58879,deep sea,no
+roro,Lapuz RoRo Terminal,10.70129,122.57604,new iloilo|rizal,no
+arroyo,Arroyo Bridge,10.69738,122.57291,lapuz,no
+sooc,So-oc,10.70016,122.52046,so-oc,no
+calajunan,Calajunan,10.71264,122.52836,calajunan,no
+bigmarket,Jaro Big Market,10.72186,122.55493,el 98,yes
+nabitasan,Nabitasan / River Boulevard,10.70450,122.56200,hechanova|treñas,no
+lto,LTO Region 6,10.73775,122.56206,macarthur,no
+school,Tiu Cho Teg Integrated School,10.77228,122.57042,metro iloilo,no
+madison,Madison / Delgado Street,10.69800,122.56454,delgado,no

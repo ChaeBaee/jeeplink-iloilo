@@ -31,6 +31,7 @@ class SourcedRecord(models.Model):
 
 
 class Route(SourcedRecord):
+    guide_url = models.URLField(blank=True)
     line = models.CharField(max_length=8)
     direction = models.CharField(
         max_length=8, choices=[("outbound", "Outbound"), ("return", "Return")]
@@ -48,6 +49,8 @@ class Route(SourcedRecord):
 class RouteStop(models.Model):
     route = models.ForeignKey(Route, on_delete=models.CASCADE, related_name="visits")
     stop = models.ForeignKey(Stop, on_delete=models.PROTECT)
+    # Incoming road vertices, including the previous stop and this stop.
+    path = models.JSONField(default=list, blank=True)
     sequence = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
     km = models.DecimalField(max_digits=6, decimal_places=2, validators=[MinValueValidator(0)])
 

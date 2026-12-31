@@ -1,0 +1,95 @@
+from datetime import date
+from decimal import Decimal
+from io import StringIO
+from itertools import pairwise
+
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase
+
+from .management.commands.seed_city import validate_path
+from .models import Route, Stop
+from .routing import plan
+
+
+class CityTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_city", stdout=StringIO())
+        cls.stops = {s.code[2:]: s for s in Stop.objects.all()}
+
+    def trips(self, a, b, passenger="regular"):
+        return plan(self.stops[a], self.stops[b], passenger, date(2026, 1, 1))
+
+    def test_coverage_and_continuity(self):
+        self.assertEqual(len(self.stops), 100)
+        routes = Route.objects.prefetch_related("visits")
+        self.assertEqual({r.line for r in routes}, {str(i) for i in range(1, 26)})
+        self.assertEqual(len(routes), 50)
+        for route in routes:
+            self.assertTrue(route.guide_url.startswith("https://shemaegomez.com/"))
+            visits = list(route.visits.all())
+            self.assertFalse(visits[0].path)
+            for a, b in pairwise(visits):
+                self.assertGreater(b.km, a.km)
+                self.assertGreaterEqual(len(b.path), 2)
+                if a.path:
+                    self.assertEqual(a.path[-1], b.path[0])
+
+    def test_direct_lines_and_mapped_fare(self):
+        trips = self.trips("jaro", "sm")
+        self.assertEqual({t.legs[0].route.line for t in trips if not t.transfers}, {"6", "21"})
+        self.assertEqual(trips[0].total, Decimal(15))
+        self.assertEqual(self.trips("jaro", "sm", "student")[0].total, Decimal(12))
+        data = trips[0].map_data()[0]
+        self.assertGreater(len(data["path"]), len(data["points"]) * 3)
+        self.assertEqual(data["points"][0][:2], data["path"][0])
+        self.assertEqual(data["points"][-1][:2], data["path"][-1])
+
+    def test_connections(self):
+        trips = self.trips("cpu", "molo")
+        self.assertTrue(trips)
+        for trip in trips:
+            self.assertEqual(trip.transfers, 1)
+            a, b = trip.legs
+            self.assertTrue(a.stops[-1].transfer)
+            self.assertEqual(a.stops[-1], b.stops[0])
+            self.assertNotEqual(a.route.line, b.route.line)
+            self.assertGreaterEqual(trip.total, 30)
+
+    def test_continuation_across_downtown(self):
+        direct = [t for t in self.trips("sunburst", "ui") if not t.transfers]
+        leg = next(t.legs[0] for t in direct if t.legs[0].route.line == "25")
+        self.assertEqual([s.code for s in leg.stops], ["c-sunburst", "c-libertad", "c-ui"])
+        self.assertGreater(leg.distance, 0)
+        self.assertGreater(len(leg.map_data()["path"]), 3)
+
+    def test_each_direction_in_directory(self):
+        for i in range(1, 26):
+            response = self.client.get("/", {"line": i})
+            self.assertEqual(len(response.context["maps"]), 2)
+            self.assertContains(response, f"Route {i} ·")
+            self.assertContains(response, "Ride guide")
+            self.assertNotContains(response, "Fare unavailable for this passenger")
+
+    def test_repeatable_and_separate(self):
+        unrelated = Stop.objects.create(
+            code="c-unrelated", name="Private", latitude=10, longitude=122
+        )
+        call_command("seed_demo", stdout=StringIO())
+        call_command("seed_city", stdout=StringIO())
+        self.assertTrue(Stop.objects.filter(pk=unrelated.pk).exists())
+        self.assertEqual(Route.objects.count(), 54)
+        response = self.client.get("/")
+        self.assertNotContains(response, "Demo data")
+        self.assertNotContains(response, "JeepLink sample fares")
+        self.assertNotContains(response, "Private")
+        self.assertContains(response, "25 city routes")
+
+    def test_rejects_corrupt_paths(self):
+        with self.assertRaises(CommandError):
+            validate_path(
+                {"meters": 100, "points": [[10.71, 122.56], [10.711, 122.56]]}, [10.7, 122.5]
+            )
+        with self.assertRaises(CommandError):
+            validate_path({"meters": 3, "points": [[10.71, 122.56], [10.711, 122.56]]}, None)

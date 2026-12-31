@@ -17,4 +17,5 @@ jobs:
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate
       - run: python manage.py seed_demo
+      - run: python manage.py seed_city
       - run: python manage.py test

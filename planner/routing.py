@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from decimal import ROUND_CEILING, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from itertools import pairwise
 
 import networkx as nx
@@ -11,20 +11,42 @@ from .models import FareRule, Route, RouteStop, Stop
 @dataclass
 class Leg:
     route: Route
-    stops: list[Stop]
+    visits: list[RouteStop]
     terminal: Stop
     distance: Decimal
     rule: FareRule | None
+
+    @property
+    def stops(self):
+        return [v.stop for v in self.visits]
 
     @property
     def fare(self):
         if self.rule is None:
             return None
         extra = max(Decimal(0), self.distance - self.rule.included_km)
-        return (
+        amount = (
             self.rule.base
             + extra.to_integral_value(rounding=ROUND_CEILING) * self.rule.extra_per_km
         )
+        if self.route.guide_url:
+            return (amount * 4).to_integral_value(rounding=ROUND_HALF_UP) / 4
+        return amount
+
+    def map_data(self):
+        segments = [v.path for v in self.visits[1:]]
+        if all(segments):
+            path = [segments[0][0]] + [p for segment in segments for p in segment[1:]]
+            markers = [path[0]] + [segment[-1] for segment in segments]
+        else:
+            path = []
+            markers = [[float(s.latitude), float(s.longitude)] for s in self.stops]
+        return {
+            "line": self.route.line,
+            "color": self.route.color,
+            "path": path,
+            "points": [[*xy, s.name] for xy, s in zip(markers, self.stops, strict=True)],
+        }
 
 
 @dataclass
@@ -46,29 +68,29 @@ class Trip:
 
     @property
     def stop_count(self):
-        return sum(len(leg.stops) - 1 for leg in self.legs)
+        return sum(len(leg.visits) - 1 for leg in self.legs)
 
     def map_data(self):
-        return [
-            {
-                "line": leg.route.line,
-                "color": leg.route.color,
-                "points": [[float(s.latitude), float(s.longitude), s.name] for s in leg.stops],
-            }
-            for leg in self.legs
-        ]
+        return [leg.map_data() for leg in self.legs]
 
 
-def build_graph(passenger, date):
+def services(city):
+    if city:
+        return Route.objects.filter(is_demo=False).exclude(guide_url="")
+    return Route.objects.filter(is_demo=True)
+
+
+def build_graph(passenger, date, city=False):
     graph = nx.DiGraph()
-    visits = RouteStop.objects.filter(stop__is_demo=True).select_related("stop")
+    visits = RouteStop.objects.filter(stop__is_demo=not city).select_related("stop")
     rules = FareRule.objects.filter(passenger=passenger, effective_from__lte=date)
-    routes = Route.objects.filter(is_demo=True).prefetch_related(
+    routes = services(city).prefetch_related(
         Prefetch("visits", queryset=visits, to_attr="ordered"),
         Prefetch("fares", queryset=rules, to_attr="applicable"),
     )
     interchanges = {}
-    for route in routes:
+    outbound = {}
+    for route in routes.order_by("direction", "line"):
         for visit in route.ordered:
             graph.add_node(visit.pk, visit=visit, route=route)
             if visit.stop.transfer:
@@ -79,27 +101,33 @@ def build_graph(passenger, date):
                         graph.add_edge(visit.pk, other, transfer=True)
                 others.append(visit.pk)
         for a, b in pairwise(route.ordered):
-            graph.add_edge(a.pk, b.pk, transfer=False)
+            graph.add_edge(a.pk, b.pk, transfer=False, km=b.km - a.km)
+        # A city line is one ordered circuit split at a landmark for display.
+        # Continue across that point, without reversing or crossing the depot.
+        if city and route.ordered:
+            if route.direction == "outbound":
+                outbound[route.line] = route.ordered[-1]
+            elif route.line in outbound and len(route.ordered) > 1:
+                end = outbound[route.line]
+                first, second = route.ordered[:2]
+                if end.stop_id == first.stop_id:
+                    graph.add_edge(end.pk, second.pk, transfer=False, km=second.km)
     return graph
 
 
 def make_leg(graph, path):
     route = graph.nodes[path[0]]["route"]
     visits = [graph.nodes[node]["visit"] for node in path]
-    return Leg(
-        route,
-        [v.stop for v in visits],
-        route.ordered[-1].stop,
-        visits[-1].km - visits[0].km,
-        next(iter(route.applicable), None),
-    )
+    terminal = graph.nodes[path[-1]]["route"].ordered[-1].stop
+    distance = sum(graph[a][b]["km"] for a, b in pairwise(path))
+    return Leg(route, visits, terminal, distance, next(iter(route.applicable), None))
 
 
 def plan(origin, destination, passenger, date, sort="transfers"):
-    graph = build_graph(passenger, date)
-    trips = []
+    graph = build_graph(passenger, date, city=not origin.is_demo)
+    options = {}
 
-    def walk(path, change, seen):
+    def walk(path, change):
         current = path[-1]
         if graph.nodes[current]["visit"].stop_id == destination.pk:
             legs = (
@@ -107,26 +135,34 @@ def plan(origin, destination, passenger, date, sort="transfers"):
                 if change is None
                 else [make_leg(graph, path[:change]), make_leg(graph, path[change:])]
             )
-            trips.append(Trip(legs))
+            trip = Trip(legs)
+            # A loop may pass the same landmark twice. Prefer the shorter
+            # boarding opportunity for each line combination and interchange.
+            key = tuple((leg.route.line, leg.visits[-1].stop_id) for leg in legs)
+            if key not in options or trip.distance < options[key].distance:
+                options[key] = trip
             return
 
         for node, edge in graph[current].items():
-            stop_id = graph.nodes[node]["visit"].stop_id
             if edge["transfer"]:
-                # Require a ride before changing, and permit just one change.
-                if change is None and len(path) > 1:
-                    walk(path + [node], len(path), seen)
-            elif stop_id not in seen:
-                walk(path + [node], change, seen | {stop_id})
+                if (
+                    change is None
+                    and len(path) > 1
+                    and graph.nodes[node]["visit"].stop_id != origin.pk
+                ):
+                    walk(path + [node], len(path))
+            elif graph.nodes[node]["visit"].stop_id != origin.pk:
+                walk(path + [node], change)
 
     for node, data in graph.nodes(data=True):
         if data["visit"].stop_id == origin.pk and origin != destination:
-            walk([node], None, {origin.pk})
+            walk([node], None)
 
     def rank(trip):
-        cost = (trip.total is None, trip.total)
+        total = trip.total
+        cost = (total is None, total)
         if sort == "fare":
             return cost, trip.transfers, trip.distance
         return trip.transfers, cost, trip.distance
 
-    return sorted(trips, key=rank)
+    return sorted(options.values(), key=rank)

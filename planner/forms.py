@@ -14,10 +14,17 @@ class TripForm(forms.Form):
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     sort = forms.ChoiceField(choices=[("transfers", "Fewest transfers"), ("fare", "Lowest fare")])
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, city=False, **kwargs):
         super().__init__(*args, **kwargs)
+        stops = Stop.objects.filter(is_demo=not city)
+        if city:
+            stops = (
+                stops.filter(code__startswith="c-", routestop__route__is_demo=False)
+                .exclude(routestop__route__guide_url="")
+                .distinct()
+            )
         for field in ("origin", "destination"):
-            self.fields[field].queryset = Stop.objects.filter(is_demo=True).order_by("name")
+            self.fields[field].queryset = stops.order_by("name")
         for field in self.fields.values():
             field.widget.attrs["class"] = (
                 "form-select" if isinstance(field.widget, forms.Select) else "form-control"
