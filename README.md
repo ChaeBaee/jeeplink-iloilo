@@ -5,10 +5,10 @@
 
 **Find which jeepney to ride in Iloilo City and Pavia.** Search 102 landmarks across 25 numbered city routes and two Pavia services. Compare direct trips and one-transfer options, see where to board and change vehicles, and follow the route on a street map. **Plan new trips offline** with saved road paths and fare estimates.
 
-[![Download Android APK](https://img.shields.io/badge/Android-Download_APK-007668?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.1/JeepLink-Iloilo.apk)
-[![Download offline HTML](https://img.shields.io/badge/Browser-Offline_HTML-152f3b?style=for-the-badge)](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.1/JeepLink-Iloilo.html)
+[![Download Android APK](https://img.shields.io/badge/Android-Download_APK-007668?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.2/JeepLink-Iloilo.apk)
+[![Download offline HTML](https://img.shields.io/badge/Browser-Offline_HTML-152f3b?style=for-the-badge)](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.2/JeepLink-Iloilo.html)
 
-[Beta 1 release notes and checksums](https://github.com/ChaeBaee/jeeplink-iloilo/releases/tag/v1.0.0-beta.1) · The Android beta uses a temporary debug key. You may need to uninstall an earlier test build before installing an update.
+[Beta 2 release notes and checksums](https://github.com/ChaeBaee/jeeplink-iloilo/releases/tag/v1.0.0-beta.2) · The Android beta uses a temporary debug key. You may need to uninstall an earlier test build before installing an update.
 
 > **Independent planning guide.** Route names and corridors draw on [LTFRB MC 2023-036](https://naro.law.upd.edu.ph/issuances/1644) and [She Mae Gomez’s route guide](https://shemaegomez.com/iloilo-city-jeepney-routes/). Road paths, pickup locations, transfers and fares are estimates. Confirm the sign, boarding side and posted fare with the operator.
 
@@ -22,9 +22,11 @@ For example, search from **University of Iloilo** to **Molo Plaza** and compare 
 
 Use the sun or moon in the header to switch themes. JeepLink follows your device setting at first and remembers your selection and walking limit when local storage is available. Both features work offline.
 
+[Preview Nearby rides in dark mode](docs/nearby.png)
+
 ## Android app
 
-[Download JeepLink-Iloilo.apk](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.1/JeepLink-Iloilo.apk) and open it on your Android phone. Requires Android 8 or later with a recent Android System WebView.
+[Download JeepLink-Iloilo.apk](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.2/JeepLink-Iloilo.apk) and open it on your Android phone. Requires Android 8 or later with a recent Android System WebView.
 
 The app includes the full planner and maps on first launch. It requests no internet or location permission. Links to external guides open in your browser. To refresh saved routes or prices, install a newer build.
 
@@ -32,7 +34,7 @@ See [Android build instructions](android/README.md) to build it yourself.
 
 ## Use it offline
 
-**Portable file** · [Download JeepLink-Iloilo.html](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.1/JeepLink-Iloilo.html) and open it in a JavaScript-enabled browser. You can also get it from **Offline ready → Download HTML copy** in the running app. The file works without Python, the server or a connection. Some phone file viewers disable JavaScript. Open it in a browser and try a search before traveling.
+**Portable file** · [Download JeepLink-Iloilo.html](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.2/JeepLink-Iloilo.html) and open it in a JavaScript-enabled browser. You can also get it from **Offline ready → Download HTML copy** in the running app. The file works without Python, the server or a connection. Some phone file viewers disable JavaScript. Open it in a browser and try a search before traveling.
 
 **Home screen** · On a phone, use an HTTPS deployment of JeepLink. Open the planner once online, wait for **Offline ready**, then use your browser’s install or home-screen option. Open the installed app online once and check for the same message. You can now close it, switch to airplane mode and reopen it to plan a new trip. Local development also works on localhost. The GitHub repository itself does not host a live Django site.
 
