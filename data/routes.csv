@@ -1,0 +1,5 @@
+line,direction,sign,color,source,verified_on
+A1,outbound,Jaro – Molo,#00796b,JeepLink sample routes,
+A1,return,Molo – Jaro,#00796b,JeepLink sample routes,
+B2,outbound,La Paz – Villa,#7452bb,JeepLink sample routes,
+B2,return,Villa – La Paz,#7452bb,JeepLink sample routes,

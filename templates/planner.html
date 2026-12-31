@@ -1,0 +1,142 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JeepLink Iloilo · Jeepney route & fare planner</title>
+  <meta name="description" content="Compare sample jeepney routes and regular or student fares between Iloilo City landmarks.">
+  <link rel="icon" href="{% static 'jeep.svg' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+  <link rel="stylesheet" href="{% static 'app.css' %}">
+  <script defer src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+  <script defer src="{% static 'planner.js' %}"></script>
+</head>
+<body>
+{% include "icons.html" %}
+<header>
+  <div class="shell d-flex align-items-center justify-content-between">
+    <a href="/" class="brand"><img src="{% static 'jeep.svg' %}" width="40" height="40" alt="">JeepLink<span>Iloilo</span></a>
+    <nav class="d-flex align-items-center">
+      <a href="#routes" data-open="routes"><svg><use href="#lines"/></svg>Routes</a>
+      <a href="#about" data-open="about"><svg><use href="#info"/></svg>About</a>
+    </nav>
+  </div>
+</header>
+
+<main class="shell">
+  <section class="intro">
+    <div>
+      <a class="demo" href="#about" data-open="about"><i></i>Demo data</a>
+      <h1>Plan your jeepney trip</h1>
+      <p>Find routes and compare fares across Iloilo City.</p>
+    </div>
+    <img src="{% static 'city.svg' %}" alt="">
+  </section>
+  {% if ready %}
+  <form method="get" id="search" class="panel">
+    {% if form.sort.value == "fare" %}<input type="hidden" name="sort" value="fare">{% endif %}
+    <div class="fields">
+      <label><span>From</span><span class="control"><svg class="teal"><use href="#start"/></svg>{{ form.origin }}</span></label>
+      <button class="swap" type="button" aria-label="Swap start and destination" title="Swap stops" hidden><svg><use href="#swap"/></svg></button>
+      <label><span>To</span><span class="control"><svg class="coral"><use href="#pin"/></svg>{{ form.destination }}</span></label>
+      <label><span>Passenger</span><span class="control"><svg><use href="#user"/></svg>{{ form.passenger }}</span></label>
+      <label><span>Trip date</span>{{ form.date }}</label>
+      <button class="btn find" type="submit"><svg><use href="#search-icon"/></svg>Find routes</button>
+    </div>
+    {% if form.errors %}<div class="alert alert-warning mb-0 mt-3" role="alert">
+      {% for field in form %}{% for error in field.errors %}{{ field.label }} — {{ error }} {% endfor %}{% endfor %}
+    </div>{% endif %}
+  </form>
+  {% if trips %}
+  <div class="results" id="results">
+    <section aria-label="Trip options">
+      <div class="options">
+        <h2>Trip options <span>{{ trips|length }}</span></h2>
+        <form class="order" method="get">
+          {% for field in form %}{% if field.name != 'sort' %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endif %}{% endfor %}
+          <label for="id_sort"><svg><use href="#sort"/></svg><span class="visually-hidden">Sort trips</span></label>
+          {{ form.sort }}<noscript><button>Sort</button></noscript>
+        </form>
+      </div>
+      {% for trip in trips %}
+      <details class="panel trip" {% if forloop.first %}open{% endif %}>
+        <summary>
+          <div class="trip-title">
+            {% for leg in trip.legs %}
+              {% if not forloop.first %}<svg><use href="#arrow"/></svg>{% endif %}
+              <b class="line" style="--line:{{ leg.route.color }}">{{ leg.route.line }}</b>
+            {% endfor %}
+            <strong>{% if trip.transfers %}1 transfer{% else %}Direct{% endif %}</strong>
+            <span class="total">{% include "price.html" with amount=trip.total %}</span>
+            <svg class="chevron"><use href="#down"/></svg>
+          </div>
+          <div class="meta">{{ trip.distance|floatformat:"-2" }} km <i></i> {{ trip.stop_count }} stop{{ trip.stop_count|pluralize }} <i></i> {% if trip.transfers %}Change at {{ trip.legs.0.stops|last }}{% else %}No transfers{% endif %}</div>
+        </summary>
+        <div class="directions">
+          {% for leg in trip.legs %}
+          <div class="leg" style="--line:{{ leg.route.color }}">
+            <h3>{% if forloop.first %}Board at{% else %}Transfer at{% endif %} {{ leg.stops.0 }}</h3>
+            <div class="ride"><svg><use href="#bus"/></svg><b>{{ leg.route.line }} &nbsp; {{ leg.route.sign }}</b>
+              <span>{% include "price.html" with amount=leg.fare %}</span>
+            </div>
+            <p>Toward {{ leg.terminal }} · {{ leg.distance|floatformat:"-2" }} km</p>
+            {% if leg.stops|length > 2 %}
+            <details class="via"><summary>View stops</summary>
+              <ol>{% for stop in leg.stops|slice:"1:-1" %}<li>{{ stop }}</li>{% endfor %}</ol>
+            </details>
+            {% endif %}
+            {% if forloop.last %}<h3 class="arrive">Get off at {{ leg.stops|last }}</h3>{% endif %}
+          </div>
+          {% endfor %}
+          <details class="sources">
+            <summary><svg><use href="#info"/></svg>Route &amp; fare sources</summary>
+            {% for leg in trip.legs %}
+            <p><b>{{ leg.route.line }} · {{ leg.route.get_direction_display }}</b><br>
+            Route — {{ leg.route.source }}<br>Last verified — {{ leg.route.verified_on|date:"M j, Y"|default:"Unverified" }}<br>
+            {% if leg.rule %}Fare — {{ leg.rule.source }} (from {{ leg.rule.effective_from|date:"M j, Y" }})<br>
+            Last verified — {{ leg.rule.verified_on|date:"M j, Y"|default:"Unverified" }}
+            {% else %}Fare unavailable for this passenger and date.{% endif %}</p>
+            {% endfor %}
+          </details>
+        </div>
+      </details>
+      {% endfor %}
+    </section>
+    <section class="map-section" aria-label="Selected route map">
+      <div class="panel map-frame">
+        <div id="map" aria-label="Iloilo City route diagram"><p>Map unavailable. See the trip directions for stops.</p></div>
+        <button type="button" id="fit" title="Fit full route" aria-label="Fit full route" hidden><svg><use href="#fit"/></svg></button>
+        <div class="legend"><span><i class="origin"></i>Board</span><span><i class="transfer"></i>Transfer</span><span><i class="end"></i>Get off</span></div>
+      </div>
+      <p class="hint" id="map-status">Illustrative stop connections only. Actual streets may differ.</p>
+    </section>
+  </div>
+  {{ maps|json_script:"map-data" }}
+  {% elif not form.errors %}
+    <section class="panel empty"><h2>No matching trip</h2><p>Try another landmark. This demo covers direct rides and one transfer only.</p><a href="#routes" data-open="routes">Browse routes</a></section>
+  {% endif %}
+  {% else %}
+    <section class="panel empty"><h2>No stops loaded yet</h2>Run <code>python manage.py seed_demo</code> to load the sample routes.</section>
+  {% endif %}
+  <div id="routes" class="reference panel">
+    <a href="/" class="close" aria-label="Close">×</a><h2>Demo routes</h2>
+    <p>Only SM City Iloilo is marked for transfers in this sample.</p>
+    {% for route in routes %}
+    <h3><b class="line" style="--line:{{ route.color }}">{{ route.line }}</b> {{ route.sign }} · {{ route.get_direction_display }}</h3>
+    <p>{% for visit in route.visits.all %}{{ visit.stop }}{% if not forloop.last %} → {% endif %}{% endfor %}</p>
+    {% empty %}No routes loaded yet.{% endfor %}
+  </div>
+  <div id="about" class="reference panel">
+    <a href="/" class="close" aria-label="Close">×</a><h2>About JeepLink Iloilo</h2>
+    <p>Compare direct jeepney rides and trips with one change. Pick a passenger type and a date to see a fare estimate in Philippine pesos.</p>
+    <h3>For demonstration only</h3>
+    <p>All signs, stops, transfer points, distances and prices are illustrative. No operator has verified them. Confirm real trips with a local operator.</p>
+    <p>Fares include a base distance and a charge per additional started kilometer. If a leg has no fare, the total is unavailable. These trips appear last when sorting by price.</p>
+    <p>The street map loads tiles from OpenStreetMap. Directions work without them.</p>
+  </div>
+</main>
+<footer class="shell">Demo only · Routes and fares are unverified. Confirm with an operator before traveling.</footer>
+</body>
+</html>

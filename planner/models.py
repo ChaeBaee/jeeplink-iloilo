@@ -1,0 +1,79 @@
+from decimal import Decimal
+
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
+from django.db import models
+
+PASSENGERS = [("regular", "Regular"), ("student", "Student")]
+
+
+class Stop(models.Model):
+    code = models.SlugField(unique=True)
+    name = models.CharField(max_length=90)
+    latitude = models.DecimalField(
+        max_digits=8, decimal_places=5, validators=[MinValueValidator(-90), MaxValueValidator(90)]
+    )
+    longitude = models.DecimalField(
+        max_digits=8, decimal_places=5, validators=[MinValueValidator(-180), MaxValueValidator(180)]
+    )
+    transfer = models.BooleanField(default=False)
+    is_demo = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.name
+
+
+class SourcedRecord(models.Model):
+    source = models.CharField(max_length=180)
+    verified_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class Route(SourcedRecord):
+    line = models.CharField(max_length=8)
+    direction = models.CharField(
+        max_length=8, choices=[("outbound", "Outbound"), ("return", "Return")]
+    )
+    sign = models.CharField(max_length=80)
+    color = models.CharField(max_length=7, validators=[RegexValidator(r"^#[0-9a-fA-F]{6}$")])
+    is_demo = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["line", "direction", "is_demo"], name="unique_service")
+        ]
+
+
+class RouteStop(models.Model):
+    route = models.ForeignKey(Route, on_delete=models.CASCADE, related_name="visits")
+    stop = models.ForeignKey(Stop, on_delete=models.PROTECT)
+    sequence = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+    km = models.DecimalField(max_digits=6, decimal_places=2, validators=[MinValueValidator(0)])
+
+    class Meta:
+        ordering = ["sequence"]
+        constraints = [models.UniqueConstraint(fields=["route", "sequence"], name="unique_visit")]
+
+
+class FareRule(SourcedRecord):
+    route = models.ForeignKey(Route, on_delete=models.CASCADE, related_name="fares")
+    passenger = models.CharField(max_length=10, choices=PASSENGERS)
+    effective_from = models.DateField()
+    base = models.DecimalField(
+        max_digits=7, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
+    included_km = models.DecimalField(
+        max_digits=6, decimal_places=2, validators=[MinValueValidator(0)]
+    )
+    extra_per_km = models.DecimalField(
+        max_digits=6, decimal_places=2, validators=[MinValueValidator(0)]
+    )
+
+    class Meta:
+        ordering = ["-effective_from"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["route", "passenger", "effective_from"], name="unique_fare_start"
+            )
+        ]

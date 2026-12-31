@@ -1,0 +1,9 @@
+line,direction,passenger,effective_from,base,included_km,extra_per_km,source,verified_on
+A1,outbound,regular,2025-01-01,14,4,2,JeepLink sample fares,
+A1,outbound,student,2025-01-01,11.20,4,1.60,JeepLink sample fares,
+A1,return,regular,2025-01-01,14,4,2,JeepLink sample fares,
+A1,return,student,2025-01-01,11.20,4,1.60,JeepLink sample fares,
+B2,outbound,regular,2025-01-01,13,4,2,JeepLink sample fares,
+B2,outbound,student,2025-01-01,10.40,4,1.60,JeepLink sample fares,
+B2,return,regular,2025-01-01,13,4,2,JeepLink sample fares,
+B2,return,student,2025-01-01,10.40,4,1.60,JeepLink sample fares,
