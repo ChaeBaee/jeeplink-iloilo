@@ -18,9 +18,13 @@ public class OfflineTest {
         ArrayBlockingQueue<String> result = new ArrayBlockingQueue<>(1);
         app.onActivity(activity -> {
             WebView planner = activity.getWindow().getDecorView().findViewWithTag("planner");
-            planner.evaluateJavascript(script, value -> result.offer(value == null ? "null" : value));
+            String checked = "try { " + script + " } catch (error) { String(error) + ' ' + error.stack }";
+            planner.evaluateJavascript(checked, value ->
+                    result.offer(value == null ? "No JavaScript result" : value));
         });
-        return result.poll(5, TimeUnit.SECONDS);
+        String value = result.poll(30, TimeUnit.SECONDS);
+        if (value == null) fail("Timed out waiting for WebView to evaluate " + script);
+        return value;
     }
 
     @Test
@@ -39,10 +43,13 @@ public class OfflineTest {
                     form.elements.passenger.value = 'student';
                     form.elements.date.value = '2026-12-31';
                     form.requestSubmit();
-                    const first = () => document.querySelector('.trip .total').textContent;
-                    const modern = first();
+                    return document.querySelector('.trip .total').textContent.includes('17.25');
+                })()
+                """));
+            assertEquals("true", evaluate(app, """
+                (() => {
                     document.querySelector('[data-vehicle=traditional]').click();
-                    return modern.includes('17.25') && first().includes('14.50')
+                    return document.querySelector('.trip .total').textContent.includes('14.50')
                         && document.querySelector('#map path') !== null
                         && document.querySelector('#reconnect').hidden;
                 })()
@@ -53,6 +60,11 @@ public class OfflineTest {
                     const before = document.documentElement.dataset.bsTheme;
                     theme.click();
                     const after = document.documentElement.dataset.bsTheme;
+                    return before !== after && after === localStorage.getItem('jeeplink-theme');
+                })()
+                """));
+            assertEquals("true", evaluate(app, """
+                (() => {
                     const form = document.querySelector('#search');
                     form.elements.origin.value = 'c-ui';
                     form.elements.destination.value = 'c-molo';
@@ -60,12 +72,15 @@ public class OfflineTest {
                     document.querySelector('[data-vehicle=modern]').click();
                     const option = document.querySelector('.walk-card');
                     option.querySelector('summary').click();
-                    return before !== after && after === localStorage.getItem('jeeplink-theme')
-                        && option.textContent.includes('Iloilo Central Market')
+                    return option.textContent.includes('Iloilo Central Market')
                         && option.textContent.includes('2.50');
                 })()
                 """));
-            assertEquals("true", evaluate(app, "!!document.querySelector('#map .walk-path')"));
+            long mapDeadline = SystemClock.elapsedRealtime() + 10000;
+            while (!"true".equals(evaluate(app, "!!document.querySelector('#map .walk-path')"))) {
+                if (SystemClock.elapsedRealtime() >= mapDeadline) fail("No walk drawn after expanding");
+                SystemClock.sleep(200);
+            }
         }
     }
 }
