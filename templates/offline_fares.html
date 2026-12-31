@@ -1,0 +1,14 @@
+<section class="reference panel" id="calculator">
+  <a class="close" href="#" aria-label="Close">×</a>
+  <h2>PUJ fare calculator</h2>
+  <form class="fare-form" id="fare-form">
+    <label>Distance (km)<input class="form-control" type="number" inputmode="decimal" name="km" step="0.01" min="0.01" max="1000" required value="4"></label>
+    <label>Trip date<input class="form-control" type="date" name="date" required></label>
+    <button class="btn find">Calculate fares</button>
+  </form>
+  <table class="rate-table">
+    <thead><tr><th>Vehicle</th><th>Regular</th><th>Student</th></tr></thead>
+    <tbody aria-live="polite"></tbody>
+  </table>
+  <p>Estimate for one ride. Check the posted fare before boarding.</p>
+</section>

@@ -6,18 +6,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JeepLink Iloilo · Jeepney route & fare planner</title>
   <meta name="description" content="Compare Iloilo City jeepney routes and regular or student fares between Iloilo City landmarks.">
+  {% if offline %}
+  <link rel="icon" href="{{ logo }}">
+  <style>{{ styles|safe }}</style>
+  {% else %}
+  {% if city %}{% include "phone.html" %}{% endif %}
   <link rel="icon" href="{% static 'jeep.svg' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
   <link rel="stylesheet" href="{% static 'app.css' %}">
   <script defer src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
   <script defer src="{% static 'planner.js' %}"></script>
+  {% endif %}
 </head>
 <body>
 {% include "icons.html" %}
 <header>
   <div class="shell d-flex align-items-center justify-content-between">
-    <a href="/" class="brand"><img src="{% static 'jeep.svg' %}" width="40" height="40" alt="">JeepLink<span>Iloilo</span></a>
+    <a href="/" class="brand"><img src="{% if offline %}{{ logo }}{% else %}{% static 'jeep.svg' %}{% endif %}" width="40" height="40" alt="">JeepLink<span>Iloilo</span></a>
     <nav class="d-flex align-items-center">
       <a href="{% url 'puj_fares' %}"><svg><use href="#bus"/></svg>PUJ fares</a>
       <a href="#routes" data-open="routes"><svg><use href="#lines"/></svg>Routes</a>
@@ -33,8 +39,12 @@
       <h1>Plan your jeepney trip</h1>
       <p>Find routes and compare fares in Iloilo City and Pavia.</p>
     </div>
-    <img src="{% static 'city.svg' %}" alt="">
+    <img src="{% if offline %}{{ skyline }}{% else %}{% static 'city.svg' %}{% endif %}" alt="">
   </section>
+  {% if offline %}
+  <div class="offline-strip"><strong>Offline planner</strong> <span>Saved routes &amp; fares</span> <a id="reconnect" href="/" hidden>Go online ↗</a></div>
+  <noscript>Enable JavaScript to plan trips with this offline copy.</noscript>
+  {% elif city %}{% include "save.html" %}{% endif %}
   {% if ready %}
   <form method="get" id="search" class="panel">
     {% if form.vehicle.value == "traditional" %}<input type="hidden" name="vehicle" value="traditional">{% endif %}
@@ -51,9 +61,12 @@
       {% for field in form %}{% for error in field.errors %}{{ field.label }} — {{ error }} {% endfor %}{% endfor %}
     </div>{% endif %}
   </form>
-  {% if trips %}
+  {% if trips or offline %}
   <div class="results" id="results">
     <section aria-label="Trip options">
+    {% if offline %}
+      {% include "offline_options.html" %}
+    {% else %}
       <div class="options">
         {% if overview %}<h2>Route {{ overview.0.line }} · {{ overview.0.sign }}</h2>
         {% else %}<h2>Trip options <span>{{ trips.paginator.count }}</span></h2>
@@ -132,17 +145,18 @@
         <span>Page {{ trips.number }} of {{ trips.paginator.num_pages }}</span>
         {% if trips.has_next %}<a href="?{{ query }}&amp;page={{ trips.next_page_number }}#results">Next →</a>{% endif %}</div>
       {% endif %}
+    {% endif %}
     </section>
     <section class="map-section" aria-label="Selected route map">
       <div class="panel map-frame">
         <div id="map" aria-label="Iloilo City route diagram"><p>Map unavailable. See the trip directions for stops.</p></div>
-        <button type="button" id="fit" title="Fit full route" aria-label="Fit full route" hidden><svg><use href="#fit"/></svg></button>
+        <button type="button" id="fit" title="Fit full route" aria-label="Fit full route" hidden><svg><use href="#fit-icon"/></svg></button>
         <div class="legend"><span><i class="origin"></i>Board</span><span><i class="transfer"></i>Transfer</span><span><i class="end"></i>Get off</span></div>
       </div>
-      <p class="hint" id="map-status">{% if city %}Estimated road path. Confirm the boarding side and any changes with the driver.{% else %}Illustrative demo route.{% endif %}</p>
+      <p class="hint" id="map-status">{% if offline %}Saved road paths · Tap a stop for its name. Check the boarding side with the driver.{% elif city %}Estimated road path. Confirm the boarding side and any changes with the driver.{% else %}Illustrative demo route.{% endif %}</p>
     </section>
   </div>
-  {{ maps|json_script:"map-data" }}
+  {% if not offline %}{{ maps|json_script:"map-data" }}{% endif %}
   {% elif not form.errors %}
     <section class="panel empty"><h2>No matching trip</h2><p>{% if form.cleaned_data.origin.is_pavia and form.cleaned_data.destination.is_pavia %}These malls share a boarding area. Choose a city landmark to see rides from Pavia.{% else %}Try another landmark. The planner covers direct rides and one transfer.{% endif %}</p><a href="#routes" data-open="routes">Browse routes</a></section>
   {% endif %}
@@ -204,9 +218,18 @@
     <h3>For demonstration only</h3>
     <p>All signs, stops, transfer points, distances and prices are illustrative. No operator has verified them. Confirm real trips with a local operator.</p>
     {% endif %}<p>Fares include a base distance and a charge per additional started kilometer. If a leg has no fare, the total is unavailable. These trips appear last when sorting by price.</p>
-    <p>The street map loads tiles from OpenStreetMap. Directions work without them.</p>
+    {% if offline %}
+    <p>Route maps use saved paths. External guides require internet. Download a new copy for updates.</p>
+    <details><summary>Licenses</summary><pre class="text-wrap">{{ licenses }}</pre></details>
+    {% else %}<p>The street map loads tiles from OpenStreetMap. Directions work without them.</p>{% endif %}
   </div>
 </main>
 <footer class="shell">{% if city %}Independent planner · <a href="https://naro.law.upd.edu.ph/issuances/1644">LTFRB plan</a> · <a href="https://shemaegomez.com/category/traffic-and-routes/">She Mae Gomez</a> · Roads © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>{% else %}Demo only · Routes and fares are unverified. Confirm with an operator before traveling.{% endif %}</footer>
+{% if offline %}
+{% include "offline_fares.html" %}
+{{ network|json_script:"network" }}
+<script>{{ scripts|safe }}
+</script>
+{% endif %}
 </body>
 </html>

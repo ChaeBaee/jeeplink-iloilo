@@ -150,28 +150,49 @@ if (swap) {
   });
 }
 const sort = document.querySelector("#id_sort");
-sort?.addEventListener("change", () => sort.form.requestSubmit());
+if (sort?.form)
+  sort.addEventListener("change", () => sort.form.requestSubmit());
 
-const cards = [...document.querySelectorAll(".trip")];
-if (cards.length && window.L) {
+let activeMap;
+const mapData = document.querySelector("#map-data");
+if (mapData && window.L) drawTrips(JSON.parse(mapData.textContent));
+
+function drawTrips(trips, roads) {
+  const cards = [...document.querySelectorAll(".trip")];
+  activeMap?.remove();
   document.querySelector("#map").replaceChildren();
-  const trips = JSON.parse(document.querySelector("#map-data").textContent);
+
   const map = L.map("map", {
     zoomControl: false,
     scrollWheelZoom: false,
     zoomSnap: 0.25,
   });
   L.control.zoom({ position: "topright" }).addTo(map);
-  const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  });
-  tiles.on("tileerror", () => {
-    document.querySelector("#map-status").textContent =
-      "Some street tiles are unavailable. See the directions for the route.";
-  });
-  tiles.addTo(map);
+  activeMap = map;
+  if (roads) {
+    map.setMaxZoom(19);
+    L.polyline(roads, {
+      color: "#a7c4be",
+      weight: 3,
+      opacity: 0.67,
+      interactive: false,
+      attribution: "© OpenStreetMap contributors",
+    }).addTo(map);
+  } else {
+    const tiles = L.tileLayer(
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      },
+    );
+    tiles.on("tileerror", () => {
+      document.querySelector("#map-status").textContent =
+        "Some street tiles are unavailable. See the directions for the route.";
+    });
+    tiles.addTo(map);
+  }
   const layer = L.layerGroup().addTo(map);
   const fit = document.querySelector("#fit");
   fit.hidden = false;
@@ -184,7 +205,7 @@ if (cards.length && window.L) {
       animate: false,
     });
   }
-  fit.addEventListener("click", fitRoute);
+  fit.onclick = fitRoute;
   map.on("resize", fitRoute);
 
   function showTrip(legs) {
@@ -243,7 +264,7 @@ if (cards.length && window.L) {
   showTrip(trips[0]);
   cards.forEach((card, index) => {
     card.addEventListener("toggle", () => {
-      if (!card.open) return;
+      if (!card.open || !card.isConnected) return;
       cards.forEach((other) => {
         if (other !== card) other.open = false;
       });

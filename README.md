@@ -3,11 +3,22 @@
 [![Django checks](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml/badge.svg)](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-007668)](LICENSE)
 
-**Find which jeepney to ride in Iloilo City and Pavia.** Search 102 landmarks across 25 numbered city routes and two Pavia services. Compare direct trips and one-transfer options, see where to board and change vehicles, and follow the route on a street map.
+**Find which jeepney to ride in Iloilo City and Pavia.** Search 102 landmarks across 25 numbered city routes and two Pavia services. Compare direct trips and one-transfer options, see where to board and change vehicles, and follow the route on a street map. **Plan new trips offline** with saved road paths and fare estimates.
 
 > **Independent planning guide.** Route names and corridors draw on [LTFRB MC 2023-036](https://naro.law.upd.edu.ph/issuances/1644) and [She Mae Gomez’s route guide](https://shemaegomez.com/iloilo-city-jeepney-routes/). Road paths, pickup locations, transfers and fares are estimates. Confirm the sign, boarding side and posted fare with the operator.
 
 ![JeepLink showing Route 21 from Jaro Plaza to SM City Iloilo along mapped streets](docs/planner.png)
+
+## Use it offline
+
+**Portable file** · Open [the latest successful main build](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml?query=branch%3Amain+is%3Asuccess) while signed in to GitHub. Download the **JeepLink-Iloilo** artifact, unzip it and open `JeepLink-Iloilo.html` in a JavaScript-enabled browser. You can also get it from **Offline ready → Download HTML copy** in the running app. The file works without Python, the server or a connection. Some phone file viewers disable JavaScript. Open it in a browser and try a search before traveling.
+
+**Home screen** · On a phone, use an HTTPS deployment of JeepLink. Open the planner once online, wait for **Offline ready**, then use your browser’s install or home-screen option. Open the installed app online once and check for the same message. You can now close it, switch to airplane mode and reopen it to plan a new trip. Local development also works on localhost. The GitHub repository itself does not host a live Django site.
+
+- Search all 102 landmarks, compare direct rides and transfers, view either direction of each route and calculate modern or traditional jeepney fares.
+- Pinch or zoom the saved road paths and tap a stop for its name. Full street tiles and external ride guides require internet.
+- Reopen online to refresh the installed planner after a data update. Download a new HTML file to replace an older portable copy. Clearing site data also clears the installed planner’s offline cache.
+- The service worker saves the public city network and app assets. It does not cache search history, private pages or OpenStreetMap tiles.
 
 ## Try a trip
 
@@ -57,6 +68,8 @@ Already using JeepLink? Run the migration and `seed_city` steps after updating t
 
 Open [localhost:8000](http://127.0.0.1:8000/). Stop the server with **Ctrl+C**. For later runs from the project folder, use `.\.venv\Scripts\python.exe manage.py runserver`.
 
+Generate a fresh portable file after seeding the city network with `& $python manage.py export_offline`. Copy `build/JeepLink-Iloilo.html` to your device. The build folder stays out of Git.
+
 The environment is disposable. After stopping Django, delete **only the project’s `.venv` folder** to remove its Python packages. Repeat the virtual environment and installation steps to restore them. Your local settings and SQLite data stay in `.env` and `db.sqlite3`. Git ignores all three.
 
 ## How it works
@@ -75,7 +88,7 @@ See [Data and setup notes](docs/data.md) for the CSV format, update process, lim
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-GitHub Actions runs checks, migrations, both data imports and tests on pushes and pull requests. Tests use an isolated database and require no live services.
+GitHub Actions runs checks, migrations, both data imports and tests on pushes and pull requests. Tests use an isolated database and require no live services. With Node.js installed, the test suite also compares offline route ordering and fares with Django. Successful main builds package a standalone HTML download.
 
 ## License
 

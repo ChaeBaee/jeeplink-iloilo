@@ -1,12 +1,12 @@
 from datetime import date
 from decimal import Decimal
 
-from django.test import SimpleTestCase
+from django.test import TestCase
 
 from .fares import EFFECTIVE, puj_estimates
 
 
-class PUJFareTests(SimpleTestCase):
+class PUJFareTests(TestCase):
     def test_minimum_fares(self):
         for km in ["0.01", "3.95", "4.00"]:
             modern, traditional = puj_estimates(Decimal(km), EFFECTIVE)

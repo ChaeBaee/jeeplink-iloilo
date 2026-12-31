@@ -31,6 +31,7 @@ def puj_fares(request):
         {
             "form": form,
             "prices": prices,
+            "city": services(True).exists(),
             "matrix_url": MATRIX_URL,
             "local_url": LOCAL_URL,
             "historical_url": HISTORICAL_URL,

@@ -94,9 +94,13 @@ def services(city):
 
 
 def build_graph(passenger, date, city=False):
+    rules = FareRule.objects.filter(passenger=passenger, effective_from__lte=date)
+    return service_graph(city, rules)
+
+
+def service_graph(city, rules):
     graph = nx.DiGraph()
     visits = RouteStop.objects.filter(stop__is_demo=not city).select_related("stop")
-    rules = FareRule.objects.filter(passenger=passenger, effective_from__lte=date)
     routes = services(city).prefetch_related(
         Prefetch("visits", queryset=visits, to_attr="ordered"),
         Prefetch("fares", queryset=rules, to_attr="applicable"),

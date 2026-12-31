@@ -10,6 +10,7 @@ __pycache__/
 .coverage
 htmlcov/
 staticfiles/
+build/
 media/
 .idea/
 .vscode/

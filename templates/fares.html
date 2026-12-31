@@ -8,6 +8,7 @@
   <link rel="icon" href="{% static 'jeep.svg' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'app.css' %}">
+  {% if city %}{% include "phone.html" %}{% endif %}
 </head>
 <body>
 <header><div class="shell d-flex align-items-center justify-content-between">
@@ -22,6 +23,7 @@
       <p>Compare regular and student prices for one jeepney ride.</p>
     </div>
   </section>
+  {% if city %}{% include "save.html" %}{% endif %}
   <form class="panel fare-form" method="get">
     {% for field in form %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}
     <button class="btn find">Calculate fares</button>

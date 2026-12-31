@@ -1,0 +1,10 @@
+<div class="options">
+  <h2 id="summary" aria-live="polite">Trip options</h2>
+  <div class="order">{{ form.sort }}</div>
+</div>
+<div class="vehicle-tabs" role="group" aria-label="Choose a fare estimate">
+  {% for value,label in vehicles %}<a href="#results" data-vehicle="{{ value }}">{{ label }}</a>{% endfor %}
+</div>
+<p class="fare-note" id="advice"></p>
+<div id="cards"></div>
+<div class="pages" id="pages"></div>
