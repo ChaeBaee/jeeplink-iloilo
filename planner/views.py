@@ -3,24 +3,41 @@ from django.db.models import Prefetch
 from django.shortcuts import render
 from django.utils import timezone
 
-from .fares import EFFECTIVE, MATRIX_URL, bus_estimates
-from .forms import BusFareForm, TripForm
+from .fares import (
+    EFFECTIVE,
+    FIRST_GUIDE,
+    HISTORICAL_URL,
+    LOCAL_URL,
+    MATRIX_URL,
+    VEHICLES,
+    puj_estimates,
+)
+from .forms import PUJFareForm, TripForm
 from .models import RouteStop, Stop
 from .routing import Leg, Trip, plan, services
 
 
-def bus_fares(request):
+def puj_fares(request):
     params = request.GET.copy()
-    params.setdefault("km", "5")
+    params.setdefault("km", "4")
     params.setdefault("date", timezone.localdate().isoformat())
-    form = BusFareForm(params)
+    form = PUJFareForm(params)
     prices = (
-        bus_estimates(form.cleaned_data["km"], form.cleaned_data["date"]) if form.is_valid() else []
+        puj_estimates(form.cleaned_data["km"], form.cleaned_data["date"]) if form.is_valid() else []
     )
     return render(
         request,
-        "buses.html",
-        {"form": form, "prices": prices, "matrix_url": MATRIX_URL, "effective": EFFECTIVE},
+        "fares.html",
+        {
+            "form": form,
+            "prices": prices,
+            "matrix_url": MATRIX_URL,
+            "local_url": LOCAL_URL,
+            "historical_url": HISTORICAL_URL,
+            "first_guide": FIRST_GUIDE,
+            "effective": EFFECTIVE,
+            "historical": bool(prices) and form.cleaned_data["date"] < EFFECTIVE,
+        },
     )
 
 
@@ -38,6 +55,9 @@ def index(request):
     params.setdefault("date", timezone.localdate().isoformat())
     params.setdefault("passenger", "regular")
     params.setdefault("sort", "transfers")
+    params.setdefault("vehicle", "modern")
+    if not city:
+        params["vehicle"] = "modern"
     form = TripForm(params, city=city)
     ready = city or Stop.objects.filter(is_demo=True).exists()
 
@@ -62,11 +82,12 @@ def index(request):
     pavia = form.is_valid() and (
         form.cleaned_data["origin"].is_pavia or form.cleaned_data["destination"].is_pavia
     )
-    if city and not overview and form.is_valid():
-        for trip in page:
-            for leg in trip.legs:
-                leg.bus_comparison = bus_estimates(leg.distance, form.cleaned_data["date"])[:4]
     params.pop("page", None)
+    vehicles = []
+    for value, label in VEHICLES:
+        toggle = params.copy()
+        toggle["vehicle"] = value
+        vehicles.append((value, label, toggle.urlencode()))
     return render(
         request,
         "planner.html",
@@ -79,6 +100,9 @@ def index(request):
             "pavia": pavia,
             "matrix_url": MATRIX_URL,
             "effective": EFFECTIVE,
+            "vehicles": vehicles,
+            "other_label": "Traditional" if params["vehicle"] == "modern" else "Modern PUJ",
+            "local_url": LOCAL_URL,
             "overview": overview,
             "query": params.urlencode(),
             "maps": [trip.map_data() for trip in page],

@@ -24,11 +24,18 @@ Open **Routes** to look up a landmark or line number. Try **CPU** for Routes 3 a
 
 Open a trip to follow its stops on the map. Expand **Route & fare sources** for the source, effective date and verification status. The directions and fare comparison work without JavaScript or map tiles.
 
-## Estimate bus fares
+## Compare Iloilo jeepney fares
 
-Open **Bus fares** and enter the distance for one ride to compare regular and student prices for six city and provincial bus classes. Or expand **Compare bus fares** on a trip to use that leg’s mapped distance. The calculator uses [fare rates reported by PTV](https://ptvnews.ph/ltfrb-releases-new-matrices-for-puv-fare-hikes-effective-sept-28/) from September 28, 2026. It does not establish that a bus runs along the jeepney route.
+Choose **Modern PUJ** for the minibus-style jeepney, or **Traditional jeepney**. The selection controls trip totals and the lowest-fare ranking. Each ride also shows the other vehicle’s estimated price. Open **PUJ fares** to check regular and student prices by distance.
 
-[Preview the bus fare calculator](docs/bus-fares.png)
+| First 4 km | Regular | Student | Extra km, regular | Extra km, student |
+| --- | ---: | ---: | ---: | ---: |
+| Modern PUJ | ₱17.00 | ₱13.50 | ₱2.40 | ₱1.92 |
+| Traditional jeepney | ₱14.00 | ₱11.25 | ₱2.00 | ₱1.60 |
+
+These are the [September 28, 2026 rates reported by PTV](https://ptvnews.ph/ltfrb-releases-new-matrices-for-puv-fare-hikes-effective-sept-28/). [LTFRB Region 6 requires the updated matrix to be displayed](https://www.panaynews.net/no-matrix-no-fare-hike-ltfrb-warns-public-utility-vehicle-drivers-as-higher-fares-take-effect-today/) before operators charge higher fares. The app uses mapped distance estimates. Check the posted fare for your actual stops.
+
+[Preview the jeepney fare calculator](docs/puj-fares.png)
 
 ## Run on Windows
 
@@ -55,7 +62,7 @@ The environment is disposable. After stopping Django, delete **only the project�
 ## How it works
 
 - **Routing** uses a directed NetworkX graph. Every stop visit belongs to one route direction. The planner allows one change at a shared landmark marked for transfers.
-- **Pricing** uses the latest applicable rule for each ride on the selected date. The trip total estimates modern jeepney fares. Bus comparisons stay separate. Trips with a missing fare show **Fare unavailable** and sort after complete totals when comparing prices.
+- **Pricing** uses the latest applicable rule for each ride on the selected date. Changing vehicles starts a new fare. Choose a vehicle type to compare the prices for both legs. Trips with a missing fare show **Fare unavailable** and sort after complete totals when comparing prices.
 - **Maps** use Leaflet and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Road geometry is computed ahead of time from a directed street network. No routing API or location permission is needed.
 
 See [Data and setup notes](docs/data.md) for the CSV format, update process, limitations and PostgreSQL configuration.

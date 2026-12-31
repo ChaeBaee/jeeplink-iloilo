@@ -1,5 +1,10 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
-from planner.views import bus_fares, index
+from planner.views import index, puj_fares
 
-urlpatterns = [path("", index, name="planner"), path("bus-fares/",bus_fares,name="bus_fares")]
+urlpatterns = [
+    path("", index, name="planner"),
+    path("fares/", puj_fares, name="puj_fares"),
+    path("bus-fares/", RedirectView.as_view(pattern_name="puj_fares", query_string=True)),
+]

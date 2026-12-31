@@ -10,7 +10,7 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, transaction
 
-from planner.fares import EFFECTIVE
+from planner.fares import FIRST_GUIDE, INCLUDED_KM, RATES, VEHICLES
 from planner.models import FareRule, Route, RouteStop, Stop
 
 DATA = settings.BASE_DIR / "data" / "city"
@@ -112,26 +112,21 @@ def load_network():
                         km=Decimal(meters).scaleb(-3).quantize(Decimal("0.01")),
                     )
                 )
-            for passenger, base, extra in (("regular", 15, "1.80"), ("student", 12, "1.44")):
-                FareRule.objects.create(
-                    route=route,
-                    passenger=passenger,
-                    effective_from="2023-10-08",
-                    base=base,
-                    included_km=4,
-                    extra_per_km=extra,
-                    source="LTFRB non-aircon modern PUJ guide (estimate)",
-                )
-            for passenger, base, extra in (("regular", 17, "2.40"), ("student", "13.50", "1.92")):
-                FareRule.objects.create(
-                    route=route,
-                    passenger=passenger,
-                    effective_from=EFFECTIVE,
-                    base=base,
-                    included_km=4,
-                    extra_per_km=extra,
-                    source="LTFRB modern jeepney matrix (estimate)",
-                )
+            for start, matrix in RATES.items():
+                for vehicle, label in VEHICLES:
+                    if vehicle == "modern" and start == FIRST_GUIDE:
+                        label = "Air-conditioned modern PUJ"
+                    for passenger, (base, extra) in matrix[vehicle].items():
+                        FareRule.objects.create(
+                            route=route,
+                            vehicle=vehicle,
+                            passenger=passenger,
+                            effective_from=start,
+                            base=base,
+                            included_km=INCLUDED_KM,
+                            extra_per_km=extra,
+                            source=f"LTFRB {label} guide (estimate)",
+                        )
     RouteStop.objects.bulk_create(visits)
     return len(stops), len(visits)
 

@@ -19,7 +19,7 @@
   <div class="shell d-flex align-items-center justify-content-between">
     <a href="/" class="brand"><img src="{% static 'jeep.svg' %}" width="40" height="40" alt="">JeepLink<span>Iloilo</span></a>
     <nav class="d-flex align-items-center">
-      <a href="{% url 'bus_fares' %}"><svg><use href="#bus"/></svg>Bus fares</a>
+      <a href="{% url 'puj_fares' %}"><svg><use href="#bus"/></svg>PUJ fares</a>
       <a href="#routes" data-open="routes"><svg><use href="#lines"/></svg>Routes</a>
       <a href="#about" data-open="about"><svg><use href="#info"/></svg>About</a>
     </nav>
@@ -37,6 +37,7 @@
   </section>
   {% if ready %}
   <form method="get" id="search" class="panel">
+    {% if form.vehicle.value == "traditional" %}<input type="hidden" name="vehicle" value="traditional">{% endif %}
     {% if form.sort.value == "fare" %}<input type="hidden" name="sort" value="fare">{% endif %}
     <div class="fields">
       <label><span>From</span><span class="control"><svg class="teal"><use href="#start"/></svg>{{ form.origin }}</span></label>
@@ -62,7 +63,14 @@
           {{ form.sort }}<noscript><button>Sort</button></noscript>
         </form>{% endif %}
       </div>
-      {% if city and not overview %}<p class="estimate">Estimated modern jeepney fares · <a href="#about" data-open="about">How fares work</a></p>{% endif %}
+      {% if city and not overview %}
+      <div class="vehicle-tabs" role="group" aria-label="Choose a fare estimate">
+        {% for value,label,url in vehicles %}
+        <a href="?{{ url }}#results" {% if value == form.vehicle.value %}aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </div>
+      <p class="fare-note">{{ form.cleaned_data.passenger|capfirst }} estimates · Check the posted fare. <a href="#about" data-open="about">How fares work</a></p>
+      {% endif %}
       {% if pavia and not overview %}
         <p class="pavia-note">{% if form.cleaned_data.origin.is_pavia %}For city-bound rides, check the sign at the terminal. The pins mark the highway near each mall. Some units start at Ungka.{% else %}Ask whether the jeepney continues to Pavia. <a href="https://shemaegomez.com/faq/sm-city-to-gt-mall-pavia/">Some trips end at Ungka.</a>{% endif %}</p>
       {% endif %}
@@ -90,7 +98,12 @@
             <p>Toward {{ leg.terminal }} · {{ leg.distance|floatformat:"-2" }} km</p>
             {% if city %}<p class="guide-links"><a href="{{ leg.route.guide_url }}" target="_blank" rel="noopener">Ride guide ↗</a>{% if not overview %} · <a href="?line={{ leg.route.line }}#results">Full route</a>{% endif %}</p>{% endif %}
             {% if leg.route.is_provincial %}<p class="route-note">{{ leg.route.line }} is a planner label. Look for “{% if leg.route.line == "PD" %}Pavia Diversion{% else %}Pavia La Paz{% endif %}” on the vehicle.</p>{% endif %}
-            {% if city and not overview %}{% include "bus_comparison.html" %}{% endif %}
+            {% if city and not overview %}
+            <div class="comparison">
+              <span>{{ other_label }} estimate <b>{% include "price.html" with amount=leg.alternate_fare %}</b></span>
+              <a href="{% url 'puj_fares' %}?km={{ leg.distance }}&amp;date={{ form.cleaned_data.date|date:'Y-m-d' }}">Fare details →</a>
+            </div>
+            {% endif %}
             {% if leg.stops|length > 2 %}
             <details class="via" {% if overview %}open{% endif %}><summary>View stops</summary>
               <ol>{% for stop in leg.stops|slice:"1:-1" %}<li>{{ stop }}</li>{% endfor %}</ol>
@@ -99,6 +112,7 @@
             {% if forloop.last %}<h3 class="arrive">Get off at {{ leg.stops|last }}</h3>{% endif %}
           </div>
           {% endfor %}
+          {% if city and trip.transfers %}<p class="fare-note">Both rides by {{ other_label|lower }} · <b>{% include "price.html" with amount=trip.alternate_total %}</b></p>{% endif %}
           <a href="#map" class="map-link">Show on map ↓</a>
           <details class="sources">
             <summary><svg><use href="#info"/></svg>Route{% if not overview %} &amp; fare{% endif %} sources</summary>
@@ -183,8 +197,9 @@
     <p>The 25 lines follow the <a href="https://naro.law.upd.edu.ph/issuances/1644">2023 LTFRB plan</a> and <a href="https://shemaegomez.com/iloilo-city-jeepney-routes/">She Mae Gomez’s commuter guide</a>. Landmark positions, transfers and paths between them are estimates. Check the sign and boarding side locally. Service is not tracked live.</p>
     <p>For <a href="https://shemaegomez.com/faq/ungka-rob-pavia-to-robinsons-place-iloilo-rob-main/">GT Mall and Robinsons Pavia Terminal</a>, check Routes 3, 4 and 22 plus the Pavia–Diversion and Pavia–La Paz services. These extensions follow commuter guides. Confirm the final stop before boarding.</p>
     <h3>How fares work</h3>
-    <p>From September 28, 2026, the <a href="{{ matrix_url }}">modern jeepney rates</a> are ₱17 regular or ₱13.50 student for 4 km, then ₱2.40 or ₱1.92 per additional km. Earlier dates use the <a href="https://www.ltfrb.gov.ph/wp-content/uploads/2024/11/Fare-Guide_Modernized-Non-Aircon-Provisional-Fare-Increase_08Oct2023.pdf">2023 non-aircon guide</a> when applicable. Estimates round to the nearest ₱0.25. Check the posted matrix.</p>
-    <p>Use the <a href="{% url 'bus_fares' %}">bus fare calculator</a> for city and provincial buses. Modern jeepneys that look like minibuses may still charge jeepney fares.</p>
+    <p>Choose <b>Modern PUJ</b> for a modern jeepney or minibus. Select <b>Traditional jeepney</b> to compare totals for the same trip. Vehicle availability varies by route.</p>
+    <p>The <a href="{{ matrix_url }}">September 28, 2026 rates</a> start at ₱17 regular or ₱13.50 student for a modern PUJ and ₱14 or ₱11.25 for a traditional jeepney. Each base fare covers 4 km. See the <a href="{% url 'puj_fares' %}">fare calculator</a> for the additional rates.</p>
+    <p><a href="{{ local_url }}">LTFRB Region 6</a> requires the updated matrix to be displayed for the higher fares. Estimates use mapped distances rounded up to a whole kilometer and fares rounded to ₱0.25. Actual posted amounts can differ.</p>
     {% else %}
     <h3>For demonstration only</h3>
     <p>All signs, stops, transfer points, distances and prices are illustrative. No operator has verified them. Confirm real trips with a local operator.</p>

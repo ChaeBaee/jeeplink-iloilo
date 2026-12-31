@@ -3,6 +3,8 @@ from decimal import Decimal
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 
+from .fares import VEHICLES
+
 PASSENGERS = [("regular", "Regular"), ("student", "Student")]
 
 
@@ -68,6 +70,7 @@ class RouteStop(models.Model):
 
 
 class FareRule(SourcedRecord):
+    vehicle = models.CharField(max_length=12, choices=VEHICLES, default="modern")
     route = models.ForeignKey(Route, on_delete=models.CASCADE, related_name="fares")
     passenger = models.CharField(max_length=10, choices=PASSENGERS)
     effective_from = models.DateField()
@@ -85,6 +88,6 @@ class FareRule(SourcedRecord):
         ordering = ["-effective_from"]
         constraints = [
             models.UniqueConstraint(
-                fields=["route", "passenger", "effective_from"], name="unique_fare_start"
+                fields=["route", "vehicle", "passenger", "effective_from"], name="unique_fare_start"
             )
         ]

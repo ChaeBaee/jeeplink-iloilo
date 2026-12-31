@@ -44,13 +44,15 @@ Review flagged detours, signs and street changes against the latest published in
 
 ## Fare estimates
 
-From September 28, 2026, the modern jeepney estimate uses ₱17 regular or ₱13.50 student for four kilometers, then ₱2.40 or ₱1.92 per extra kilometer. See [PTV’s report on the LTFRB matrices](https://ptvnews.ph/ltfrb-releases-new-matrices-for-puv-fare-hikes-effective-sept-28/) and [Western Visayas guidance on posted rates](https://www.panaynews.net/no-matrix-no-fare-hike-ltfrb-warns-public-utility-vehicle-drivers-as-higher-fares-take-effect-today/).
+The [shared rates](../planner/fares.py) supply the calculator and the city data importer. **Modern PUJ** means a modern jeepney, including the minibus-style vehicles seen on the Ungka corridor. Availability depends on the operator. The vehicle selector changes the fare assumption without changing the route.
 
-The bus calculator uses the same effective date and a five-kilometer base for ordinary and air-conditioned city buses and four provincial classes. The trip comparison applies bus rates to a jeepney leg’s estimated distance. Actual bus routing, stops, minimum charges and ticket prices can differ. Dates before the bus matrix show no bus estimate.
+From September 28, 2026, the modern PUJ base fare for 4 km is ₱17 regular or ₱13.50 student, with additional rates of ₱2.40 and ₱1.92 per kilometer. Traditional jeepneys start at ₱14 regular or ₱11.25 student, with additional rates of ₱2.00 and ₱1.60. See [PTV’s fare tables](https://ptvnews.ph/ltfrb-releases-new-matrices-for-puv-fare-hikes-effective-sept-28/) and [the Western Visayas guidance on displayed matrices](https://www.panaynews.net/no-matrix-no-fare-hike-ltfrb-warns-public-utility-vehicle-drivers-as-higher-fares-take-effect-today/).
 
-For earlier jeepney trips, the [LTFRB non-aircon modern PUJ guide](https://www.ltfrb.gov.ph/wp-content/uploads/2024/11/Fare-Guide_Modernized-Non-Aircon-Provisional-Fare-Increase_08Oct2023.pdf) effective October 8, 2023 is a reference scenario. It assumes ₱15 regular or ₱12 student for the first four kilometers, plus ₱1.80 or ₱1.44 respectively per additional kilometer. The app rounds estimated extra distance up to a whole kilometer, then rounds the total to the nearest ₱0.25. It applies the calculation independently to each ride. No price appears before the first effective date.
+For October 8, 2023 through September 27, 2026 the planner models [air-conditioned modern PUJs](https://ltfrb.gov.ph/wp-content/uploads/2024/11/Fare-Guide_Modernized-Aircon-Provisional-Fare-Increase_08Oct2023.pdf) and [traditional jeepneys](https://www.ltfrb.gov.ph/wp-content/uploads/2024/11/Fare-Guide_Traditional-PUJ-Provisional-Fare-Increase_08Oct2023.pdf). Earlier dates return no price.
 
-A route-specific fare matrix can use a different measured distance. A different vehicle class or a newer fare order can change the price. The trip date selects the applicable fare record only. It does not recreate historical service.
+The estimate counts each started kilometer over four and rounds each ride to the nearest ₱0.25. This is a distance-based planning assumption. The selected schedule uses the vehicle and passenger class on the trip date, independently for each leg. The trip date does not recreate historical service.
+
+JeepLink has no verified stop-to-stop operator matrices for GT Mall Pavia or Robinsons Pavia Terminal. Check the posted price before boarding. Reseed the city data after changing the reference rates.
 
 ## Updating the local database
 

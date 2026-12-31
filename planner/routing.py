@@ -16,6 +16,7 @@ class Leg:
     terminal: Stop
     distance: Decimal
     rule: FareRule | None
+    alternate_rule: FareRule | None = None
 
     @property
     def stops(self):
@@ -23,13 +24,20 @@ class Leg:
 
     @property
     def fare(self):
-        if self.rule is None:
+        return self.price(self.rule)
+
+    @property
+    def alternate_fare(self):
+        return self.price(self.alternate_rule)
+
+    def price(self, rule):
+        if rule is None:
             return None
         return estimate(
             self.distance,
-            self.rule.included_km,
-            self.rule.base,
-            self.rule.extra_per_km,
+            rule.included_km,
+            rule.base,
+            rule.extra_per_km,
             quarter=bool(self.route.guide_url),
         )
 
@@ -56,6 +64,11 @@ class Trip:
     @property
     def transfers(self):
         return len(self.legs) - 1
+
+    @property
+    def alternate_total(self):
+        fares = [leg.alternate_fare for leg in self.legs]
+        return None if None in fares else sum(fares)
 
     @property
     def total(self):
@@ -115,15 +128,17 @@ def build_graph(passenger, date, city=False):
     return graph
 
 
-def make_leg(graph, path):
+def make_leg(graph, path, vehicle):
     route = graph.nodes[path[0]]["route"]
     visits = [graph.nodes[node]["visit"] for node in path]
     terminal = graph.nodes[path[-1]]["route"].ordered[-1].stop
     distance = sum(graph[a][b]["km"] for a, b in pairwise(path))
-    return Leg(route, visits, terminal, distance, next(iter(route.applicable), None))
+    selected = next((r for r in route.applicable if r.vehicle == vehicle), None)
+    alternate = next((r for r in route.applicable if r.vehicle != vehicle), None)
+    return Leg(route, visits, terminal, distance, selected, alternate)
 
 
-def plan(origin, destination, passenger, date, sort="transfers"):
+def plan(origin, destination, passenger, date, sort="transfers", vehicle="modern"):
     if origin.is_pavia and destination.is_pavia:
         return []
     graph = build_graph(passenger, date, city=not origin.is_demo)
@@ -133,9 +148,12 @@ def plan(origin, destination, passenger, date, sort="transfers"):
         current = path[-1]
         if graph.nodes[current]["visit"].stop_id == destination.pk:
             legs = (
-                [make_leg(graph, path)]
+                [make_leg(graph, path, vehicle)]
                 if change is None
-                else [make_leg(graph, path[:change]), make_leg(graph, path[change:])]
+                else [
+                    make_leg(graph, path[:change], vehicle),
+                    make_leg(graph, path[change:], vehicle),
+                ]
             )
             trip = Trip(legs)
             # A loop may pass the same landmark twice. Prefer the shorter

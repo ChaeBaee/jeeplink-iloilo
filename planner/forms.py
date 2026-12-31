@@ -2,10 +2,11 @@ from decimal import Decimal
 
 from django import forms
 
+from .fares import VEHICLES
 from .models import PASSENGERS, Stop
 
 
-class BusFareForm(forms.Form):
+class PUJFareForm(forms.Form):
     km = forms.DecimalField(
         label="Ride distance (km)",
         min_value=Decimal("0.01"),
@@ -25,6 +26,7 @@ class TripForm(forms.Form):
     destination = forms.ModelChoiceField(
         queryset=Stop.objects.none(), to_field_name="code", empty_label="Choose a destination"
     )
+    vehicle = forms.ChoiceField(choices=VEHICLES)
     passenger = forms.ChoiceField(choices=PASSENGERS)
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     sort = forms.ChoiceField(choices=[("transfers", "Fewest transfers"), ("fare", "Lowest fare")])

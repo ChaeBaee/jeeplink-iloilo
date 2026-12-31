@@ -103,19 +103,60 @@ class CityTests(TestCase):
                 )
         self.assertFalse(self.trips("gtpavia", "robpavia"))
 
-    def test_city_fare_change_and_bus_comparison(self):
+    def test_city_fare_change_and_puj_comparison(self):
         params = {"origin": "jaro", "destination": "sm", "date": "2026-09-27"}
         before = self.client.get("/", params)
         self.assertEqual(before.context["trips"][0].total, Decimal(15))
-        self.assertContains(before, "Bus fares unavailable")
+        self.assertEqual(before.context["trips"][0].alternate_total, Decimal(13))
         params.update(date="2026-09-28", passenger="student")
         after = self.client.get("/", params)
         trip = after.context["trips"][0]
         self.assertEqual(trip.total, Decimal("13.50"))
-        self.assertEqual(trip.legs[0].bus_comparison[1]["student"], Decimal("14.50"))
-        self.assertContains(after, "Compare bus fares")
+        self.assertEqual(trip.alternate_total, Decimal("11.25"))
+        self.assertContains(after, "Traditional estimate")
+        self.assertNotContains(after, "Bus fares")
         params.update(passenger="regular")
         self.assertEqual(self.client.get("/", params).context["trips"][0].total, Decimal(17))
+
+    def test_pavia_prices_and_vehicle_switch(self):
+        for start in ("gtpavia", "robpavia"):
+            params = {"origin": start, "destination": "sm", "date": "2026-12-31", "sort": "fare"}
+            for passenger in ("regular", "student"):
+                params["passenger"] = passenger
+                choices = {}
+                for vehicle in ("modern", "traditional"):
+                    params["vehicle"] = vehicle
+                    page = self.client.get("/", params)
+                    trips = list(page.context["trips"])
+                    self.assertEqual([t.total for t in trips], sorted(t.total for t in trips))
+                    choices[vehicle] = {t.legs[0].route.line: t for t in trips if not t.transfers}
+                    self.assertEqual(set(choices[vehicle]), {"PD", "4"})
+                    self.assertContains(page, f"vehicle={vehicle}")
+                for code, modern in choices["modern"].items():
+                    traditional = choices["traditional"][code]
+                    self.assertEqual(modern.total, traditional.alternate_total)
+                    self.assertEqual(traditional.total, modern.alternate_total)
+                    self.assertLess(traditional.total, modern.total)
+                    self.assertEqual(modern.map_data(), traditional.map_data())
+                if passenger == "regular":
+                    self.assertEqual(choices["modern"]["PD"].total, Decimal("21.75"))
+                    self.assertEqual(choices["modern"]["4"].total, Decimal("24.25"))
+
+    def test_both_fares_on_each_leg(self):
+        trips = plan(
+            self.stops["cpu"],
+            self.stops["molo"],
+            "student",
+            date(2026, 10, 1),
+            vehicle="traditional",
+        )
+        self.assertTrue(trips)
+        for trip in trips:
+            self.assertEqual(trip.transfers, 1)
+            self.assertEqual(trip.total, sum(leg.fare for leg in trip.legs))
+            self.assertEqual(trip.alternate_total, sum(leg.alternate_fare for leg in trip.legs))
+            self.assertTrue(all(leg.rule.vehicle == "traditional" for leg in trip.legs))
+            self.assertGreater(trip.alternate_total, trip.total)
 
     def test_rejects_corrupt_paths(self):
         with self.assertRaises(CommandError):
