@@ -18,7 +18,7 @@ jobs:
           python -m pip install -r requirements.txt
           python manage.py migrate
           python manage.py seed_city
-          python manage.py export_offline
+          python manage.py export_offline --android
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -31,7 +31,7 @@ jobs:
           gradle -p android assembleDebug assembleDebugAndroidTest --stacktrace
           cp android/app/build/outputs/apk/debug/app-debug.apk build/JeepLink-Iloilo.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/JeepLink-Iloilo.apk
-          unzip -p build/JeepLink-Iloilo.apk assets/JeepLink-Iloilo.html | cmp - build/JeepLink-Iloilo.html
+          unzip -p build/JeepLink-Iloilo.apk assets/JeepLink-Iloilo.html | cmp - build/android/JeepLink-Iloilo.html
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:

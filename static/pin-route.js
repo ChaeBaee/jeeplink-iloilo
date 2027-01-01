@@ -13,22 +13,31 @@ function pinEngine(atlas, routeFinder = findTrips) {
     (out[a] ??= []).push([b, cost]);
     (back[b] ??= []).push([a, cost]);
   }
+  const key = ([x, y]) => Math.round(x * 1e5) + ":" + Math.round(y * 1e5);
+  const vertices = new Map();
+  points.forEach((p, i) => {
+    if (out[i] || back[i]) vertices.set(key(p), i);
+  });
+  const streets = new Map();
+  for (const [, name, ids] of atlas.roads || [])
+    if (name) for (const id of ids) streets.set(id, name);
+
+  // Project onto the walking edge itself, even on long blocks without junctions.
   function snap(point) {
-    let gap = Infinity,
-      id;
-    for (let i = 0; i < points.length; i++) {
-      if (!out[i] && !back[i]) continue;
-      const d = meters(point, points[i]);
-      if (d < gap) {
-        id = i;
-        gap = d;
-      }
+    let best = { gap: Infinity };
+    for (let i = 0; i < edges.length; i += 2) {
+      const a = edges[i], b = edges[i + 1];
+      const u = points[a], v = points[b];
+      const x = (v[0] - u[0]) * 110610, y = (v[1] - u[1]) * 109390;
+      const dx = (point[0] - u[0]) * 110610, dy = (point[1] - u[1]) * 109390;
+      const t = Math.max(0, Math.min(1, (dx * x + dy * y) / (x*x + y*y || 1)));
+      const gap = Math.sqrt((dx - t*x)**2 + (dy - t*y)**2);
+      if (gap >= best.gap) continue;
+      const foot = [u[0] + t*(v[0]-u[0]), u[1] + t*(v[1]-u[1])];
+      best = { point, foot, a, b, gap, both: out[b]?.some(([id]) => id === a) };
     }
-    return { point, id, gap };
+    return best;
   }
-  const anchors = Object.entries(stops)
-    .map(([code, p]) => ({ ...snap(p.slice(0, 2)), code }))
-    .filter((s) => s.gap <= 100);
   // Dijkstra with a min-heap. A reverse traversal preserves direction at drop-off.
   function from(source, reverse) {
     const graph = reverse ? back : out;
@@ -59,8 +68,12 @@ function pinEngine(atlas, routeFinder = findTrips) {
       }
       return first;
     }
-    push([source.gap, source.id]);
-    dist[source.id] = source.gap;
+    for (const id of [source.a, source.b]) {
+      const d = meters(points[id], source.foot);
+      if (d && !source.both && id !== (reverse ? source.a : source.b)) continue;
+      dist[id] = source.gap + d;
+      push([dist[id], id]);
+    }
     while (heap.length) {
       const [length, id] = pop();
       if (length > dist[id]) continue;
@@ -72,72 +85,120 @@ function pinEngine(atlas, routeFinder = findTrips) {
         push([cost, next]);
       }
     }
-    return (target) => {
-      const length = dist[target.id] + target.gap;
+    function trace(id, length) {
       if (!Number.isFinite(length) || length > 3000) return null;
       const path = [];
-      for (let n = target.id; n !== -1; n = via[n]) path.push(points[n]);
+      for (let n = id; n !== -1; n = via[n]) path.push(points[n]);
+      path.push(source.foot);
       if (!reverse) path.reverse();
       return {
-        code: target.code,
         meters: Math.ceil(length),
         path,
         pin: source.point,
         reverse,
       };
-    };
+    }
+    return { dist, trace, source };
+  }
+  function walkOnly(search, target) {
+    const { source, dist, trace } = search;
+    const choices = [];
+    for (const id of [target.a, target.b]) {
+      const d = meters(points[id], target.foot);
+      if (d && !target.both && id !== target.a) continue;
+      choices.push(trace(id, dist[id] + d + target.gap));
+    }
+    if (source.a === target.a && source.b === target.b &&
+        (source.both || meters(points[source.a], source.foot) <= meters(points[target.a], target.foot)))
+      choices.push(trace(-1, source.gap + meters(source.foot, target.foot) + target.gap));
+    const walk = choices.filter(Boolean).sort((a,b) => a.meters - b.meters)[0];
+    if (walk) walk.path.push(target.foot);
+    return walk;
+  }
+
+  // Each directed ride segment gets its nearest reachable boarding / exit
+  // point. Only shared street vertices and the pin's own street are eligible.
+  function nearest(path, search) {
+    let best = null, offset = 0;
+    const { source, dist } = search;
+    function consider(i, id, point, at, length) {
+      if (!(length <= 2500) || (best && length >= best.length)) return;
+      best = { i, id, point, at, length };
+    }
+    let prev;
+    for (let i = 0; i < path.length; i++) {
+      const point = path[i], id = vertices.get(key(point));
+      if (i) {
+        if ((prev === source.a && id === source.b) || (prev === source.b && id === source.a))
+          consider(i, -1, source.foot, offset + meters(path[i-1], source.foot), source.gap);
+        offset += meters(path[i-1], point);
+      }
+      if (id !== undefined) consider(i, id, point, offset, dist[id] + meters(points[id], point));
+      prev = id;
+    }
+    if (!best || !offset) return null;
+    best.fraction = best.at / offset;
+    best.walk = search.trace(best.id, best.length);
+    return best;
+  }
+  function connect(data, query, forward, reverse) {
+    const nodes = data.nodes.map(n => ({ ...n, links: [...n.links] }));
+    for (const [id, node] of data.nodes.entries()) {
+      for (const [next, km] of node.links) {
+        if (km === null) continue;
+        const target = data.nodes[next], path = target.path;
+        const start = forward && nearest(path, forward);
+        const end = reverse && nearest(path, reverse);
+        function name(p) {
+          if (p.fraction < 0.001) return node.name;
+          if (p.fraction > 0.999) return target.name;
+          const street = streets.get(p.id) || (p.id === -1 && streets.get((p === start ? forward : reverse).source.a));
+          return (street || "Road") + " toward " + target.name.split(" / ")[0];
+        }
+        // Temporary nodes cannot introduce new transfer points. Clip both
+        // geometry and distance, including two pins within the same segment.
+        let pickup;
+        if (start) {
+          pickup = { code: query.origin, name: name(start), route: node.route,
+            access: start.walk, links: [], path: [] };
+          // Nearby comparisons also need downstream pickups on the same line
+          // when walking farther puts the ride inside the base fare.
+          if (query.origin === "roadside") pickup.boardingSegment = next;
+          nodes.push(pickup);
+          const remaining = Math.round(km * (1 - start.fraction));
+          if (remaining > 0) {
+            const tail = [start.point, ...path.slice(start.i)];
+            pickup.links.push([nodes.push({ ...nodes[next], path: tail }) - 1, remaining]);
+          }
+        }
+        if (!end) continue;
+        function finish(from, section, distance) {
+          if (distance < 1) return;
+          const drop = { code: query.destination, name: name(end), route: target.route,
+            exit: end.walk, links: [], path: [...section, end.point] };
+          from.links.push([nodes.push(drop) - 1, distance]);
+        }
+        finish(nodes[id], path.slice(0, end.i), Math.round(km * end.fraction));
+        if (pickup) finish(pickup, [start.point, ...path.slice(start.i, end.i)],
+          Math.round(km * (end.fraction - start.fraction)));
+      }
+    }
+    return routeFinder({ ...data, nodes, roadPins: true }, query);
   }
   function plan(data, query, pins) {
     const start = pins[query.origin],
       end = pins[query.destination];
-    const a = start
-      ? snap(start)
-      : anchors.find((p) => p.code === query.origin);
-    const b = end
-      ? snap(end)
-      : anchors.find((p) => p.code === query.destination);
-    if ((start && a.gap > 150) || (end && b.gap > 150)) return [];
-    if (a && b && meters(a.point, b.point) < 10) return [];
-    const forward = a ? from(a, false) : null;
+    const a = snap(start || stops[query.origin].slice(0, 2));
+    const b = snap(end || stops[query.destination].slice(0, 2));
+    if (a.gap > 150 || b.gap > 150 || meters(a.point, b.point) < 10) return [];
+    const forward = from(a, false);
     const reverse = end ? from(b, true) : null;
-    const candidates = (search) =>
-      anchors
-        .map(search)
-        .filter((p) => p && p.meters <= 2500)
-        .sort((x, y) => x.meters - y.meters)
-        .slice(0, 5);
-    const starts = start
-      ? candidates(forward)
-      : [{ code: query.origin, meters: 0 }];
-    const ends = end
-      ? candidates(reverse)
-      : [{ code: query.destination, meters: 0 }];
-    const options = [];
-    for (const first of starts)
-      for (const last of ends) {
-        if (first.code === last.code) continue;
-        const rides = routeFinder(data, {
-          ...query,
-          origin: first.code,
-          destination: last.code,
-          sort: "fare",
-        });
-        const direct = rides.find((t) => t.legs.length === 1);
-        for (const trip of new Set([rides[0], direct])) {
-          if (!trip) continue;
-          options.push({
-            ...trip,
-            walkMeters: first.meters + last.meters,
-            access: start ? first : null,
-            exit: end ? last : null,
-          });
-        }
-      }
+    const options = connect(data, query, start && forward, reverse);
     const price = (t) => t.total ?? Infinity;
     const byCost = (x, y) =>
       price(x) - price(y) ||
       x.legs.length - y.legs.length ||
-      x.walkMeters - y.walkMeters;
+      x.walkMeters - y.walkMeters || x.distance - y.distance;
     const bySteps = (x, y) => x.walkMeters - y.walkMeters || byCost(x, y);
     const byRides = (x, y) => x.legs.length - y.legs.length || bySteps(x, y);
     const result = [];
@@ -147,7 +208,7 @@ function pinEngine(atlas, routeFinder = findTrips) {
       const best = options.sort(order)[0];
       if (best && !result.includes(best)) result.push(best);
     }
-    const walk = forward && b && forward(b);
+    const walk = walkOnly(forward, b);
     if (walk && walk.meters > 0 && meters(a.point, b.point) > 10) {
       walk.end = b.point;
       result.push({
@@ -160,7 +221,27 @@ function pinEngine(atlas, routeFinder = findTrips) {
     }
     return result;
   }
-  return { snap, plan };
+  function nearby(data, query, trips, rank) {
+    if (query.line || !trips.length) return [];
+    const start = snap(stops[query.origin].slice(0, 2));
+    if (start.gap > 150) return [];
+    const rides = connect(data, { ...query, origin: "roadside" }, from(start, false), null);
+    const prices = trips.map(t => t.total).filter(n => n !== null);
+    const base = prices.length ? Math.min(...prices) : null;
+    const transfer = trips.every(t => t.legs.length > 1);
+    const offers = [];
+    for (const ride of rides) {
+      const walk = ride.access;
+      if (walk.meters > 1000 || walk.meters < 10 ||
+          ride.legs[0].stops.some(stop => stop.code === query.origin)) continue;
+      const saved = base === null || ride.total === null ? null : base - ride.total;
+      const skipsTransfer = transfer && ride.legs.length === 1;
+      if (saved > 0 || skipsTransfer)
+        offers.push({ ride, walk, saved, skipsTransfer, base });
+    }
+    return rank(offers);
+  }
+  return { snap, plan, nearby };
 }
 
 function setupPins(fields, data) {

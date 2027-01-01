@@ -11,7 +11,7 @@ from django.test import TestCase
 
 from .fares import puj_estimates
 from .models import FareRule, Stop
-from .offline import STATIC, hundredths, network
+from .offline import STATIC, document, hundredths, network
 from .routing import plan
 
 
@@ -31,8 +31,18 @@ class OfflineTests(TestCase):
         self.assertNotContains(response, 'src="/static/')
         data, _ = network()
         self.assertEqual(len(data["services"]), 58)
-        self.assertEqual(len({v["code"] for v in data["nodes"]}), 103)
+        self.assertEqual(len({v["code"] for v in data["nodes"]}), 104)
         self.assertTrue(all(v["code"].startswith("c-") for v in data["nodes"]))
+
+    def test_android_layout_only_in_android_export(self):
+        mobile = document(android=True)
+        self.assertIn('id="open-pins"', mobile)
+        self.assertIn("Per extra km", mobile)
+        self.assertNotIn('type="date"', mobile)
+        self.assertNotIn("<footer", mobile)
+        portable = document()
+        self.assertNotIn('id="open-pins"', portable)
+        self.assertIn('type="date"', portable)
 
     def test_nearby_network_uses_mapped_city_connections(self):
         response = self.client.get("/nearby-network/")

@@ -167,11 +167,13 @@ const mapData = document.querySelector("#map-data");
 if (mapData && window.L) drawTrips(JSON.parse(mapData.textContent));
 
 function drawTrips(trips, offline) {
+  const android = document.documentElement.classList.contains("android");
   const cards = [...document.querySelectorAll(".trip")];
   activeMap?.remove();
   document.querySelector("#map").replaceChildren();
 
   const map = L.map("map", {
+    attributionControl: !android,
     zoomControl: false,
     scrollWheelZoom: false,
     zoomSnap: 0.25,
@@ -203,8 +205,8 @@ function drawTrips(trips, offline) {
   let bounds;
   function fitRoute() {
     map.fitBounds(bounds, {
-      paddingTopLeft: [68, 68],
-      paddingBottomRight: [108, 76],
+      paddingTopLeft: android ? [50, 60] : [68, 68],
+      paddingBottomRight: android ? [70, 72] : [108, 76],
       maxZoom: 16,
       animate: false,
     });
@@ -214,7 +216,10 @@ function drawTrips(trips, offline) {
   function fitLabels() {
     if (activeMap !== map) return;
     const rect = map.getContainer().getBoundingClientRect();
-    const shown = [];
+    const shown = android ? [...document.querySelectorAll(".map-frame > button:not([hidden])")].map((button) => {
+      const r = button.getBoundingClientRect();
+      return [r.left - rect.left, r.top - rect.top, r.right - rect.left, r.bottom - rect.top];
+    }) : [];
     const labels = [];
     layer.eachLayer((marker) => {
       const tip = marker.getTooltip?.();
@@ -224,9 +229,13 @@ function drawTrips(trips, offline) {
     const points = labels.map(([marker]) =>
       map.latLngToContainerPoint(marker.getLatLng()),
     );
+    if (android) points.push(...(map.tripPath || []).map(p => map.latLngToContainerPoint(p)));
     labels.forEach(([, tip], i) => {
       const el = tip.getElement(),
         pt = points[i];
+      el.style.visibility = pt.x < 0 || pt.y < 0 || pt.x > rect.width || pt.y > rect.height
+        ? "hidden" : "visible";
+      if (el.style.visibility === "hidden") return;
       el.style.marginLeft = el.style.marginTop = "0";
       const box = el.getBoundingClientRect();
       const w = box.width,
@@ -248,11 +257,10 @@ function drawTrips(trips, offline) {
         const cost =
           Math.abs(x - a) +
           Math.abs(y - b) +
-          500 *
-            points.filter((p) =>
-              overlaps([p.x - 10, p.y - 10, p.x + 10, p.y + 10]),
-            ).length +
-          1000 * shown.filter(overlaps).length +
+          500 * Number(points.some((p) =>
+            overlaps([p.x - 8, p.y - 8, p.x + 8, p.y + 8]),
+          )) +
+          2000 * shown.filter(overlaps).length +
           (y < 145 && x + w > rect.width - 55 ? 700 : 0) +
           (!document.querySelector("#focus-walk").hidden && y < 50 && x < 145
             ? 700
@@ -261,6 +269,10 @@ function drawTrips(trips, offline) {
           best = [x, y, x + w, y + h];
           score = cost;
         }
+      }
+      if (android && score >= 700) {
+        el.style.visibility = "hidden";
+        return;
       }
       el.style.marginLeft = rect.left + best[0] - box.left + "px";
       el.style.marginTop = rect.top + best[1] - box.top + "px";
@@ -434,7 +446,7 @@ function drawTrips(trips, offline) {
       restoreTrip();
     });
     card.addEventListener("toggle", () => {
-      if (!card.open || !card.isConnected) return;
+      if (!card.open || !card.isConnected || activeMap !== map) return;
       cards.forEach((other) => {
         if (other !== card) other.open = false;
       });

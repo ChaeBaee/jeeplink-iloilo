@@ -43,14 +43,16 @@ assert(!same.skipsTransfer);
 assert.deepEqual(compare("ui", "molo", { sort: "fare" }), [same]);
 const [direct] = compare("wvsu", "festive");
 assert(direct.skipsTransfer);
-assert.equal(direct.saved, 1225);
+// The Jaro transfer onto Route 14 now costs two base fares.
+assert.equal(direct.base, 3400);
+assert.equal(direct.saved, 750);
 assert.equal(
   compare("wvsu", "festive", { vehicle: "traditional" })[0].saved,
-  1000,
+  600,
 );
 assert.notEqual(
   compare("wvsu", "festive", { passenger: "student" })[0].saved,
-  1225,
+  750,
 );
 assert.equal(compare("cpu", "molo")[0].ride.legs.length, 2);
 assert.equal(compare("robpavia", "libertad")[0].walk.code, "c-ungka");
@@ -78,9 +80,35 @@ const engine = require("../static/pin-route.js")(
   findTrips,
 );
 const pinned = { ...defaults, origin: "from", destination: "to" };
+const { rankWalks } = require("../static/routing.js");
+const roadside = { ...defaults, origin: "c-wvsu", destination: "c-festive" };
+const [road] = engine.nearby(data, roadside, findTrips(data, roadside), rankWalks);
+assert(road.skipsTransfer);
+assert(road.walk.meters < direct.walk.meters);
+assert(road.saved > direct.saved);
 const pins = { from: [10.78603, 122.58878], to: [10.71366, 122.55213] };
 const plans = engine.plan(data, pinned, pins);
 assert(plans.some((t) => t.legs.length === 1 && t.legs[0].route.line === "LD"));
+// Two pins halfway along a long block with no named stops nearby.
+const block = [[10.7, 122.5], [10.7, 122.56]];
+const street = require("../static/pin-route.js")({
+  points: block, edges: [0, 1, 1, 0], stops: {},
+  roads: [[3, "Main Street", [0, 1]]],
+}, findTrips);
+const testRide = {
+  nodes: [
+    { code: "a", name: "A", route: 1, links: [[1, 656]], path: [] },
+    { code: "b", name: "B", route: 1, links: [], path: block },
+  ],
+  services: { 1: { rules: data.rates, line: "14", terminal: "B" } },
+};
+const from = [10.701, 122.51], to = [10.701, 122.55];
+const [partial] = street.plan(testRide, pinned, { from, to });
+assert.equal(partial.walkMeters, 222);
+assert.equal(partial.distance, 437);
+assert.equal(partial.total, 1950);
+assert.deepEqual(partial.legs[0].stops.at(-1).path, [[10.7, 122.51], [10.7, 122.55]]);
+assert.equal(street.plan(testRide, pinned, { from: to, to: from }).length, 0);
 assert(
   plans.every(
     (t) =>

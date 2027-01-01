@@ -63,6 +63,7 @@ const cityAtlas = (() => {
     points,
     stops: data.stops,
     edges: data.edges,
+    roads: data.roads,
     features,
     districts,
     places,
@@ -83,7 +84,8 @@ function addBasemap(map) {
     "atlas-labels leaflet-zoom-hide",
     pane,
   );
-  map.attributionControl.addAttribution("© OpenStreetMap contributors");
+  map.attributionControl?.addAttribution("© OpenStreetMap contributors");
+  const mobile = document.documentElement.classList.contains("android");
   let frame;
   function draw() {
     const { x: w, y: h } = map.getSize();
@@ -101,7 +103,9 @@ function addBasemap(map) {
     const z = map.getZoom(),
       bounds = map.getBounds(),
       dark = document.documentElement.dataset.bsTheme === "dark";
-    const colors = dark
+    const colors = mobile
+      ? dark ? ["#32454c", "#405862", "#62818b", "#8d9390"] : ["#d4dede","#fff","#fff","#ffda8d"]
+      : dark
       ? ["#294048", "#344f56", "#456067", "#587279"]
       : ["#dce6e4", "#d3dfdd", "#c2d3d2", "#afc4c3"];
     const names = [],
@@ -124,7 +128,7 @@ function addBasemap(map) {
         south > bounds.getNorth()
       )
         continue;
-      if ((k === 0 && z < 16) || (k === 1 && z < 14) || (k === 2 && z < 12))
+      if ((k === 0 && z < 16) || (k === 1 && z < (mobile ? 13 : 14)) || (k === 2 && z < 12))
         continue;
       const fill = k === "park" || k === "water";
       ctx.beginPath();
@@ -164,9 +168,34 @@ function addBasemap(map) {
           k === "river"
             ? Math.min(20, 3 * Math.pow(2, z - 13))
             : Math.max(0.8, (k + 1) * Math.max(0.4, (z - 10) / 7));
+        if (mobile && typeof k === "number") {
+          ctx.lineWidth *= k > 1 ? 2.1 : 1.55;
+          if (k >= 2) {
+            ctx.save();
+            ctx.strokeStyle = dark ? "#26383e" : "#cdd9dc";
+            ctx.lineWidth += 1.8;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
         ctx.stroke();
       }
       if (mid && best > 16) names.push({ mid, name, k, best });
+    }
+    if (map.corridors) {
+      ctx.beginPath();
+      for (const segment of map.corridors) {
+        if (!bounds.intersects(segment.bounds)) continue;
+        const path = segment.path;
+        path.forEach((point, i) => {
+          const p = project(point);
+          if (i) ctx.lineTo(p.x, p.y);
+          else ctx.moveTo(p.x, p.y);
+        });
+      }
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = dark ? "#62efcb99" : "#00836f88";
+      ctx.stroke();
     }
     labels.replaceChildren();
     const taken = [
@@ -250,6 +279,7 @@ function addBasemap(map) {
     }
   }
   function refresh() {
+    if (!pane.isConnected) return;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(draw);
   }
@@ -259,6 +289,9 @@ function addBasemap(map) {
     attributeFilter: ["data-bs-theme"],
   });
   map.on("moveend resize routechange", refresh);
+  // Leaflet translates the existing canvas during a drag. Refresh the
+  // exposed edges periodically without rebuilding every label each frame.
+  if (mobile) map.on("move", L.Util.throttle(refresh, 90));
   map.on("unload", () => {
     observer.disconnect();
     cancelAnimationFrame(frame);

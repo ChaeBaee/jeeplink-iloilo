@@ -22,7 +22,7 @@ class CityTests(TestCase):
         return plan(self.stops[a], self.stops[b], passenger, date(2026, 1, 1))
 
     def test_coverage_and_continuity(self):
-        self.assertEqual(len(self.stops), 103)
+        self.assertEqual(len(self.stops), 104)
         routes = Route.objects.prefetch_related("visits")
         self.assertEqual(
             {r.line for r in routes}, {str(i) for i in range(1, 26)} | {"PD", "PL", "LD", "LL"}
@@ -37,6 +37,12 @@ class CityTests(TestCase):
                 self.assertGreaterEqual(len(b.path), 2)
                 if a.path:
                     self.assertEqual(a.path[-1], b.path[0])
+
+    def test_route_14_uses_el_98(self):
+        for route in Route.objects.filter(line="14"):
+            stops = {v.stop.code for v in route.visits.all()}
+            self.assertIn("c-savemore", stops)
+            self.assertFalse(stops & {"c-sm", "c-hyper", "c-strata"})
 
     def test_direct_lines_and_mapped_fare(self):
         trips = self.trips("jaro", "sm")

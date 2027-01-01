@@ -99,12 +99,13 @@ def svg(name):
     return "data:image/svg+xml;base64," + base64.b64encode((STATIC / name).read_bytes()).decode()
 
 
-def document():
+def document(android=False):
     data, routes = network()
     return render_to_string(
         "planner.html",
         {
             "offline": True,
+            "android": android,
             "city": True,
             "ready": True,
             "form": TripForm(city=True),
@@ -122,6 +123,7 @@ def document():
                     "vendor/bootstrap/bootstrap.min.css",
                     "vendor/leaflet/leaflet.css",
                     "app.css",
+                    *(["android.css"] if android else []),
                 )
             ),
             "scripts": "\n".join(
@@ -133,6 +135,7 @@ def document():
                     "planner.js",
                     "routing.js",
                     "nearby.js",
+                    *(["android.js"] if android else []),
                     "offline.js",
                 )
             ),
