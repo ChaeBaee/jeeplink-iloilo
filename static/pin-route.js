@@ -1,17 +1,113 @@
 "use strict";
 
 function pinEngine(atlas, routeFinder = findTrips) {
-  const { points, edges, stops } = atlas;
+  const { edges, stops } = atlas;
+  const points = atlas.points.slice();
   const meters = (a, b) =>
     Math.hypot(110610 * (a[0] - b[0]), 109390 * (a[1] - b[1]));
   const out = [],
     back = [];
+  // Subdivide named, walkable street edges so a long block can have a
+  // pickup even if OSM only has vertices at its intersections.
+  const key = ([a, b]) => Math.round(a * 1e5) + "," + Math.round(b * 1e5);
+  const vertex = new Map();
+  const names = new Map();
+  const splits = new Map();
+  const edgeKey = (a, b) =>
+    Math.min(a, b) * atlas.points.length + Math.max(a, b);
+  for (const [name, ids] of atlas.pickupRoads || []) {
+    for (let i = 1; i < ids.length; i++) {
+      const a = ids[i - 1],
+        b = ids[i];
+      names.set(edgeKey(a, b), name);
+      vertex.set(key(points[a]), a);
+      vertex.set(key(points[b]), b);
+    }
+  }
+  function connect(a, b) {
+    const cost = meters(points[a], points[b]);
+    (out[a] ??= []).push([b, cost]);
+    (back[b] ??= []).push([a, cost]);
+  }
   for (let i = 0; i < edges.length; i += 2) {
     const a = edges[i],
       b = edges[i + 1],
-      cost = meters(points[a], points[b]);
-    (out[a] ??= []).push([b, cost]);
-    (back[b] ??= []).push([a, cost]);
+      k = edgeKey(a, b);
+    const length = meters(points[a], points[b]);
+    if (!names.has(k) || length < 40) {
+      connect(a, b);
+      continue;
+    }
+    if (!splits.has(k)) {
+      const p = points[Math.min(a, b)],
+        q = points[Math.max(a, b)];
+      const count = Math.floor(length / 40);
+      const ids = [];
+      for (let j = 1; j <= count; j++) {
+        ids.push(points.length);
+        points.push(p.map((v, axis) => v + ((q[axis] - v) * j) / (count + 1)));
+      }
+      splits.set(k, ids);
+    }
+    const middle = splits.get(k);
+    const chain = [a, ...(a < b ? middle : middle.slice().reverse()), b];
+    for (let j = 1; j < chain.length; j++) connect(chain[j - 1], chain[j]);
+  }
+  // Match the same pair of OSM vertices on foot and on the directed
+  // service. A nearby parallel road cannot supply a boarding link.
+  function roadStarts(data, forward) {
+    const starts = [];
+    data.nodes.forEach(({ path, route }, next) => {
+      let remaining = 0,
+        best;
+      for (let j = path.length - 1; j > 0; j--) {
+        const a = vertex.get(key(path[j - 1])),
+          b = vertex.get(key(path[j]));
+        const length = meters(path[j - 1], path[j]);
+        if (a != null && b != null && a !== b) {
+          const k = edgeKey(a, b),
+            name = names.get(k);
+          const ids = splits.get(k);
+          if (
+            name &&
+            (ids ||
+              out[a]?.some(([id]) => id === b) ||
+              out[b]?.some(([id]) => id === a))
+          ) {
+            for (const id of [...(ids || []), a]) {
+              if (
+                id === a &&
+                (j === 1 ||
+                  new Set(
+                    [...(out[id] || []), ...(back[id] || [])].map(([n]) => n),
+                  ).size !== 2)
+              )
+                continue;
+              const left = remaining + meters(points[id], path[j]);
+              if (left < 35 || meters(points[id], path[0]) < 30) continue;
+              const access = forward({ id, gap: 0, code: "roadside" });
+              if (
+                !access ||
+                access.meters > 2500 ||
+                (best && access.meters >= best.access.meters)
+              )
+                continue;
+              best = {
+                code: "roadside",
+                name,
+                route,
+                access,
+                links: [[next, Math.round(left / 10)]],
+                ridePath: [points[id], ...path.slice(j)],
+              };
+            }
+          }
+        }
+        remaining += length;
+      }
+      if (best) starts.push(best);
+    });
+    return starts;
   }
   function snap(point) {
     let gap = Infinity,
@@ -133,6 +229,28 @@ function pinEngine(atlas, routeFinder = findTrips) {
           });
         }
       }
+    if (start) {
+      const boards = roadStarts(data, forward);
+      if (boards.length) {
+        const augmented = { ...data, nodes: data.nodes.concat(boards) };
+        for (const last of ends) {
+          const rides = routeFinder(augmented, {
+            ...query,
+            origin: "roadside",
+            destination: last.code,
+          });
+          for (const trip of rides) {
+            const access = trip.legs[0].stops[0].access;
+            options.push({
+              ...trip,
+              access,
+              exit: end ? last : null,
+              walkMeters: access.meters + last.meters,
+            });
+          }
+        }
+      }
+    }
     const price = (t) => t.total ?? Infinity;
     const byCost = (x, y) =>
       price(x) - price(y) ||
@@ -147,6 +265,28 @@ function pinEngine(atlas, routeFinder = findTrips) {
       const best = options.sort(order)[0];
       if (best && !result.includes(best)) result.push(best);
     }
+    // Include other signs serving essentially the same nearby pickup.
+    const direct = result.find(
+      (t) => t.legs.length === 1 && t.access?.code === "roadside",
+    );
+    if (direct) {
+      const lines = new Set(result.map((t) => t.legs[0].route.line));
+      for (const trip of options.sort(byRides)) {
+        if (result.length >= 5) break;
+        if (
+          trip.legs.length !== 1 ||
+          trip.access?.code !== "roadside" ||
+          trip.walkMeters > direct.walkMeters + 50 ||
+          lines.has(trip.legs[0].route.line)
+        )
+          continue;
+        if (meters(trip.access.path.at(-1), direct.access.path.at(-1)) > 50)
+          continue;
+        lines.add(trip.legs[0].route.line);
+        result.push(trip);
+      }
+    }
+    result.sort(query.sort === "fare" ? byCost : byRides);
     const walk = forward && b && forward(b);
     if (walk && walk.meters > 0 && meters(a.point, b.point) > 10) {
       walk.end = b.point;
@@ -185,8 +325,8 @@ function setupPins(fields, data) {
         minZoom: 11,
         maxZoom: 19,
         maxBounds: [
-          [10.65, 122.45],
-          [10.82, 122.63],
+          [10.65, 122.41],
+          [10.85, 122.63],
         ],
         maxBoundsViscosity: 1,
       });
@@ -238,8 +378,8 @@ function setupPins(fields, data) {
         const { latitude, longitude, accuracy } = pos.coords;
         if (
           latitude < 10.66 ||
-          latitude > 10.81 ||
-          longitude < 122.46 ||
+          latitude > 10.845 ||
+          longitude < 122.42 ||
           longitude > 122.62
         ) {
           note.textContent = "Outside Iloilo coverage. Place a pin manually.";

@@ -41,7 +41,6 @@ public class OfflineTest {
                     form.elements.origin.value = 'c-gtpavia';
                     form.elements.destination.value = 'c-sm';
                     form.elements.passenger.value = 'student';
-                    form.elements.date.value = '2026-12-31';
                     form.requestSubmit();
                     return document.querySelector('.trip .total').textContent.includes('17.25');
                 })()

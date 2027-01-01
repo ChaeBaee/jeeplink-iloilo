@@ -26,7 +26,7 @@
   </section>
   {% if city %}{% include "save.html" %}{% endif %}
   <form class="panel fare-form" method="get">
-    {% for field in form %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}
+    {% for field in form.visible_fields %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}
     <button class="btn find">Calculate fares</button>
   </form>
   {% if prices %}

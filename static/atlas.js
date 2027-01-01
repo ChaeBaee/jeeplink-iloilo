@@ -6,6 +6,9 @@ const cityAtlas = (() => {
   const data = JSON.parse(document.querySelector("#atlas").textContent);
   const points = data.points.map(([a, b]) => [10 + a / 1e5, 122 + b / 1e5]);
   const districts = [
+    [10.824, 122.531, "Santa Barbara"],
+    [10.779, 122.466, "San Miguel"],
+    [10.694, 122.478, "Oton"],
     [10.786, 122.589, "Leganes"],
     [10.757, 122.537, "Pavia"],
     [10.726, 122.558, "Jaro"],
@@ -63,6 +66,7 @@ const cityAtlas = (() => {
     points,
     stops: data.stops,
     edges: data.edges,
+    pickupRoads: data.pickupRoads,
     features,
     districts,
     places,

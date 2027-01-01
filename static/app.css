@@ -130,7 +130,7 @@ h1 {
 }
 .fields {
   display: grid;
-  grid-template-columns: 1.45fr 32px 1.45fr 1.02fr 1.05fr auto;
+  grid-template-columns: 1.45fr 32px 1.45fr 1.02fr auto;
   align-items: end;
   gap: 13px;
 }
@@ -527,7 +527,7 @@ dialog .reference {
   .fields label:nth-child(4) {
     grid-column: 1;
   }
-  .fields label:nth-child(5) {
+  .fields .find {
     grid-column: 3;
   }
   .find {
@@ -610,8 +610,9 @@ dialog .reference {
     gap: 12px 9px;
     position: relative;
   }
-  .fields label:nth-child(n) {
-    grid-column: auto;
+  .fields label:nth-child(4),
+  .fields .find {
+    grid-column: 1/-1;
   }
   .fields label:first-child,
   .fields label:nth-child(3) {
@@ -864,7 +865,7 @@ button.form-select {
 }
 .fare-form {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr auto;
   gap: 16px;
   align-items: end;
   padding: 22px;
@@ -920,7 +921,7 @@ button.form-select {
 }
 @media (max-width: 650px) {
   .fare-form {
-    grid-template-columns: 1fr 1.25fr;
+    grid-template-columns: 1fr;
     padding: 15px;
     gap: 10px;
   }

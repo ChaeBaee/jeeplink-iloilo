@@ -43,14 +43,14 @@ assert(!same.skipsTransfer);
 assert.deepEqual(compare("ui", "molo", { sort: "fare" }), [same]);
 const [direct] = compare("wvsu", "festive");
 assert(direct.skipsTransfer);
-assert.equal(direct.saved, 1225);
+assert.equal(direct.saved, 1000);
 assert.equal(
   compare("wvsu", "festive", { vehicle: "traditional" })[0].saved,
-  1000,
+  800,
 );
 assert.notEqual(
   compare("wvsu", "festive", { passenger: "student" })[0].saved,
-  1225,
+  1000,
 );
 assert.equal(compare("cpu", "molo")[0].ride.legs.length, 2);
 assert.equal(compare("robpavia", "libertad")[0].walk.code, "c-ungka");
@@ -97,3 +97,58 @@ assert(
     })
     .some((t) => !t.legs.length && t.total === 0),
 );
+// A short walk to the passing route should beat a detour to its next landmark.
+const start = [10.737, 122.54];
+const directToMall = engine.plan(
+  data,
+  { ...defaults, origin: "pin", destination: "c-sm" },
+  { pin: start },
+);
+const road = directToMall[0];
+assert(road.access.meters < 400);
+assert.equal(road.legs.length, 1);
+const [pickup, next] = road.legs[0].stops;
+assert.equal(pickup.code, "roadside");
+assert.match(pickup.name, /Aquino/);
+assert.deepEqual(road.access.path.at(-1), next.path[0]);
+assert.equal(road.legs[0].stops.at(-1).code, "c-sm");
+const original = data.nodes[pickup.links[0][0]];
+assert.notDeepEqual(original.path[0], next.path[0]);
+assert.deepEqual(original.path.at(-1), next.path.at(-1));
+assert(road.distance < data.services[pickup.route].distance);
+
+// Long shared block, no nearby landmark anchors. A synthetic start may
+// only ride forward on the matching street, never on a parallel road.
+const points = [
+  [10.7, 122.5],
+  [10.7, 122.51],
+  [10.7001, 122.5],
+  [10.7001, 122.51],
+];
+const block = {
+  points,
+  edges: [0, 1, 1, 0],
+  stops: {},
+  pickupRoads: [["Test Street", [0, 1]]],
+};
+const mini = {
+  nodes: [
+    { code: "a", route: 1, path: [], links: [[1, 109]] },
+    { code: "b", route: 1, path: points.slice(0, 2), links: [] },
+  ],
+  services: { 1: { rules: data.rates, line: "1", terminal: "B" } },
+};
+function testBlock(destination, atlas = block) {
+  const test = require("../static/pin-route.js")(atlas, findTrips);
+  return test.plan(
+    mini,
+    { ...defaults, origin: "here", destination },
+    { here: [10.7, 122.505] },
+  );
+}
+const [half] = testBlock("b");
+assert(half.distance >= 52 && half.distance <= 57);
+assert(half.access.meters < 25);
+assert.equal(testBlock("a").length, 0);
+assert.equal(testBlock("b", { ...block, pickupRoads: [] }).length, 0);
+assert.equal(testBlock("b", { ...block, edges: [2, 3, 3, 2] }).length, 0);

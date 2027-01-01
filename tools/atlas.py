@@ -26,6 +26,9 @@ def compile_atlas(raw, water):
             coords.append(compact((point["lat"], point["lon"])))
         return ids[node]
 
+    # Keep only named streets where a walking path and a vehicle path
+    # can share an edge. These are suggestions, never certified loading zones.
+    pickup_roads = []
     roads = []
     for way in ways:
         tags = way["tags"]
@@ -40,7 +43,23 @@ def compile_atlas(raw, water):
             else 1
         )
         path = [index(node, p) for node, p in zip(way["nodes"], way["geometry"], strict=True)]
-        roads.append([level, tags.get("name", "") if level >= 2 else "", path])
+        name = tags.get("name", "")
+        roads.append([level, name if level >= 2 else "", path])
+        if (
+            name
+            and (
+                kind in {"primary", "secondary", "tertiary", "unclassified", "residential"}
+                or (
+                    kind == "trunk"
+                    and tags.get("foot") == "yes"
+                    and tags.get("sidewalk") in {"right", "left", "both", "yes"}
+                )
+            )
+            and not any(tags.get(k, "no") != "no" for k in ("bridge", "tunnel", "junction"))
+            and not any("no_stopping" in value for value in tags.values())
+            and not any(word in name.lower() for word in ("flyover", "bridge", "underpass"))
+        ):
+            pickup_roads.append([name, path])
     # A pair denotes one directed edge. Preserve pedestrian one-way restrictions.
     edges = [ids[n] for a, b in graph.edges if a in core for n in (a, b)]
     shapes = []
@@ -57,6 +76,7 @@ def compile_atlas(raw, water):
     return dict(
         points=coords,
         roads=roads,
+        pickupRoads=pickup_roads,
         edges=edges,
         shapes=shapes,
         stops=stops,

@@ -14,9 +14,7 @@ class PUJFareForm(forms.Form):
         decimal_places=2,
         widget=forms.NumberInput(attrs={"class": "form-control", "inputmode": "decimal"}),
     )
-    date = forms.DateField(
-        label="Trip date", widget=forms.DateInput(attrs={"type": "date", "class": "form-control"})
-    )
+    date = forms.DateField(widget=forms.HiddenInput)
 
 
 class TripForm(forms.Form):
@@ -28,7 +26,7 @@ class TripForm(forms.Form):
     )
     vehicle = forms.ChoiceField(choices=VEHICLES)
     passenger = forms.ChoiceField(choices=PASSENGERS)
-    date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+    date = forms.DateField(widget=forms.HiddenInput)
     sort = forms.ChoiceField(choices=[("transfers", "Fewest transfers"), ("fare", "Lowest fare")])
 
     def __init__(self, *args, city=False, **kwargs):

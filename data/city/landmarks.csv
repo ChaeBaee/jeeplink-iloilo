@@ -1,6 +1,6 @@
 code,name,latitude,longitude,road,transfer
 obrero,Barrio Obrero Gym,10.69945,122.58757,everlasting,no
-jnhs,Jalandoni Memorial NHS,10.70374,122.57532,divinagracia|rizal|abanilla,no
+jnhs,Jalandoni Memorial / Lapuz,10.70178,122.57694,rizal,no
 lapuz,Lapuz Sur,10.70177,122.57521,rizal,no
 drilon,Drilon Bridge,10.70150,122.57100,muelle|drilon|rizal,no
 capitol,Provincial Capitol / Museo Iloilo,10.70283,122.56815,bonifacio|muelle,yes
@@ -102,3 +102,19 @@ madison,Madison / Delgado Street,10.69800,122.56454,delgado,no
 gtpavia,GT Mall Pavia / GT Town Center,10.75374,122.53782,benigno,no
 robpavia,Robinsons Pavia Terminal,10.75262,122.53992,benigno,no
 leganes,Leganes Town Plaza,10.78603,122.58878,leganes|circumferencial,no
+pureoton,Puregold Oton / Anhawan,10.69100,122.46671,zulueta,yes
+otonmarket,Oton Public Market,10.69122,122.47698,zulueta|mabini,no
+oton,Oton Plaza / Church,10.69398,122.47812,recto|mabini,yes
+trapiche,Trapiche / Oton,10.68876,122.45004,r-1,no
+botong,Botong / Oton,10.68525,122.43783,r-1,no
+sanmiguel,San Miguel town proper / Central School,10.77842,122.46532,san roque|salcedo,no
+barbara,Sta. Barbara Plaza / Puregold,10.82483,122.53145,roosevelt|arroyo,no
+paviaplaza,Pavia Plaza / Municipal Hall,10.77436,122.54215,gonzaga|quintin,yes
+aganan,Aganan junction,10.76993,122.53634,benigno,no
+javellana,Javellana / Ledesco approach,10.72062,122.56570,javellana,no
+jocson,Jocson / Arevalo,10.68895,122.52136,jocson,no
+registry,Registry of Deeds / Muelle Loney,10.70730,122.56920,muelle loney,no
+circumferential,Circumferential Road / Jaro,10.74871,122.57419,^$,no
+ticudloop,Ticud Loop,10.71753,122.57997,monfort,no
+cabanbanan,Cabanbanan / Oton highway,10.68336,122.42825,r-1,no
+infante,Tanza–Infante junction,10.69475,122.55506,infante|rizal,no

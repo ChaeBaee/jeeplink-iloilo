@@ -17,7 +17,17 @@ DATA = settings.BASE_DIR / "data" / "city"
 SOURCE = "LTFRB MC 2023-036 / She Mae Gomez"
 PAVIA_SOURCE = "She Mae Gomez / Pavia commuter guides"
 LEGANES_SOURCE = "She Mae Gomez / Leganes commuter guides"
-REGIONAL_COLORS = {"PD": "#096d79", "PL": "#923e69", "LD": "#225ca0", "LL": "#984927"}
+REGIONAL_SOURCE = "She Mae Gomez / Provincial commuter guides"
+REGIONAL_COLORS = {
+    "PD": "#096d79",
+    "PL": "#923e69",
+    "LD": "#225ca0",
+    "LL": "#984927",
+    "OA": "#6c4b9a",
+    "OD": "#277052",
+    "SM": "#9d4333",
+    "SB": "#245c8a",
+}
 PALETTE = ("#00796b", "#7146ac", "#1b62ac", "#ac481e", "#9b3560", "#226833")
 
 
@@ -31,7 +41,7 @@ def validate_path(edge, previous):
     if len(points) < 2 or (previous and points[0] != previous):
         raise CommandError("Broken road geometry")
     for lat, lon in points:
-        if not (10.65 < lat < 10.81 and 122.46 < lon < 122.62):
+        if not (10.65 < lat < 10.85 and 122.415 < lon < 122.62):
             raise CommandError("Point outside the city extract")
     length = sum(hypot(110610 * (a[0] - b[0]), 109390 * (a[1] - b[1])) for a, b in pairwise(points))
     if edge["meters"] < 10 or round(length) != edge["meters"]:
@@ -43,11 +53,15 @@ def load_network():
     shapes = json.loads((DATA / "paths.json").read_bytes())["lines"]
     lines = list(read_csv("lines.csv"))
     if [r["line"] for r in lines] != [str(i) for i in range(1, 26)] + list(REGIONAL_COLORS):
-        raise CommandError("Expected lines 1 through 25 and regional lines PD, PL, LD and LL")
+        raise CommandError(
+            "Expected lines 1 through 25 and regional lines PD, PL, LD, LL, OA, OD, SM and SB"
+        )
 
     # Only replace records from this importer. Never overwrite unrelated data.
     existing = Route.objects.filter(
-        is_demo=False, source__in=(SOURCE, PAVIA_SOURCE, LEGANES_SOURCE), verified_on=None
+        is_demo=False,
+        source__in=(SOURCE, PAVIA_SOURCE, LEGANES_SOURCE, REGIONAL_SOURCE),
+        verified_on=None,
     )
     old_stops = list(existing.values_list("visits__stop_id", flat=True))
     existing.delete()
@@ -89,6 +103,8 @@ def load_network():
                 source=LEGANES_SOURCE
                 if number in {"LD", "LL"}
                 else PAVIA_SOURCE
+                if number in {"PD", "PL"}
+                else REGIONAL_SOURCE
                 if number in REGIONAL_COLORS
                 else SOURCE,
                 guide_url=line["guide"],
@@ -137,7 +153,7 @@ def load_network():
 
 
 class Command(BaseCommand):
-    help = "Load the Iloilo City and Pavia planning network and local road paths."
+    help = "Load the Iloilo City and provincial planning network and local road paths."
 
     @transaction.atomic
     def handle(self, **options):
@@ -155,6 +171,6 @@ class Command(BaseCommand):
             raise CommandError(f"City import rolled back. {exc}") from exc
         self.stdout.write(
             self.style.SUCCESS(
-                f"Loaded 25 city lines and 4 Pavia and Leganes connections, {stops} landmarks and {visits} visits."
+                f"Loaded 25 city lines and 8 provincial connections, {stops} landmarks and {visits} visits."
             )
         )

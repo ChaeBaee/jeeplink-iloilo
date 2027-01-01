@@ -19,6 +19,9 @@ function findTrips(
 ) {
   function leg(path, distance) {
     const stops = path.map((id) => nodes[id]);
+    // A temporary pickup has one downstream edge. Trim this ride only,
+    // keeping the original landmark-to-landmark geometry for other trips.
+    if (stops[0].ridePath) stops[1] = { ...stops[1], path: stops[0].ridePath };
     const route = services[stops[0].route];
     const price = (kind) => fare(route.rules, distance, date, kind, passenger);
     return {
@@ -54,7 +57,11 @@ function findTrips(
       const last = leg(path, km);
       const legs = first ? [first, last] : [last];
       const key = JSON.stringify(
-        legs.map((l) => [l.route.line, l.stops.at(-1).code]),
+        legs.map((l) => [
+          l.route.line,
+          l.stops.at(-1).code,
+          l.stops[0].ridePath?.[0],
+        ]),
       );
       const distance = (first?.distance || 0) + km;
       if (!options.has(key) || distance < options.get(key).distance) {

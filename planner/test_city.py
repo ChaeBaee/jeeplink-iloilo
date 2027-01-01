@@ -22,12 +22,13 @@ class CityTests(TestCase):
         return plan(self.stops[a], self.stops[b], passenger, date(2026, 1, 1))
 
     def test_coverage_and_continuity(self):
-        self.assertEqual(len(self.stops), 103)
+        self.assertEqual(len(self.stops), 119)
         routes = Route.objects.prefetch_related("visits")
         self.assertEqual(
-            {r.line for r in routes}, {str(i) for i in range(1, 26)} | {"PD", "PL", "LD", "LL"}
+            {r.line for r in routes},
+            {str(i) for i in range(1, 26)} | {"PD", "PL", "LD", "LL", "OA", "OD", "SM", "SB"},
         )
-        self.assertEqual(len(routes), 58)
+        self.assertEqual(len(routes), 66)
         for route in routes:
             self.assertTrue(route.guide_url.startswith("https://shemaegomez.com/"))
             visits = list(route.visits.all())
@@ -59,6 +60,23 @@ class CityTests(TestCase):
         ]:
             self.assertIn(line, [t.legs[0].route.line for t in self.trips(a, b) if not t.transfers])
 
+    def test_guide_connections(self):
+        for a, b, code in [
+            ("pureoton", "atria", "OA"),
+            ("cabanbanan", "upv", "OD"),
+            ("sanmiguel", "festive", "SM"),
+            ("barbara", "super", "SB"),
+            ("paviaplaza", "isatu", "PL"),
+            ("hibao", "jaro", "14"),
+            ("rj", "bitoon", "16"),
+            ("festive", "libertad", "5"),
+        ]:
+            self.assertIn(code, [t.legs[0].route.line for t in self.trips(a, b) if not t.transfers])
+
+    def test_no_trip_date_control(self):
+        for url in ("/", "/fares/", "/offline/"):
+            self.assertNotContains(self.client.get(url), 'type="date"')
+
     def test_connections(self):
         trips = self.trips("cpu", "molo")
         self.assertTrue(trips)
@@ -78,7 +96,7 @@ class CityTests(TestCase):
         self.assertGreater(len(leg.map_data()["path"]), 3)
 
     def test_each_direction_in_directory(self):
-        for i in [*range(1, 26), "PD", "PL", "LD", "LL"]:
+        for i in [*range(1, 26), "PD", "PL", "LD", "LL", "OA", "OD", "SM", "SB"]:
             response = self.client.get("/", {"line": i})
             self.assertEqual(len(response.context["maps"]), 2)
             self.assertContains(response, f"Route {i} ·")
@@ -92,7 +110,7 @@ class CityTests(TestCase):
         call_command("seed_demo", stdout=StringIO())
         call_command("seed_city", stdout=StringIO())
         self.assertTrue(Stop.objects.filter(pk=unrelated.pk).exists())
-        self.assertEqual(Route.objects.count(), 62)
+        self.assertEqual(Route.objects.count(), 70)
         response = self.client.get("/")
         self.assertNotContains(response, "Demo data")
         self.assertNotContains(response, "JeepLink sample fares")
@@ -143,7 +161,7 @@ class CityTests(TestCase):
                     trips = list(page.context["trips"])
                     self.assertEqual([t.total for t in trips], sorted(t.total for t in trips))
                     choices[vehicle] = {t.legs[0].route.line: t for t in trips if not t.transfers}
-                    self.assertEqual(set(choices[vehicle]), {"PD", "4"})
+                    self.assertEqual(set(choices[vehicle]), {"PD", "SB", "4"})
                     self.assertContains(page, f"vehicle={vehicle}")
                 for code, modern in choices["modern"].items():
                     traditional = choices["traditional"][code]

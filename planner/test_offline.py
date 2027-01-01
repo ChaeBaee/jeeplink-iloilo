@@ -25,13 +25,15 @@ class OfflineTests(TestCase):
         response = self.client.get("/offline/?origin=private-search")
         self.assertContains(response, 'id="network"')
         self.assertContains(response, "GT Mall Pavia")
+        self.assertContains(response, "Guide map ↗", count=10)
+        self.assertContains(response, "View route map", count=33)
         self.assertNotContains(response, "private-search")
         self.assertNotContains(response, "<script src=")
         self.assertNotContains(response, 'rel="stylesheet"')
         self.assertNotContains(response, 'src="/static/')
         data, _ = network()
-        self.assertEqual(len(data["services"]), 58)
-        self.assertEqual(len({v["code"] for v in data["nodes"]}), 103)
+        self.assertEqual(len(data["services"]), 66)
+        self.assertEqual(len({v["code"] for v in data["nodes"]}), 119)
         self.assertTrue(all(v["code"].startswith("c-") for v in data["nodes"]))
 
     def test_nearby_network_uses_mapped_city_connections(self):

@@ -7,9 +7,10 @@
   const params = new URLSearchParams(location.search);
   const form = get("#search");
   const fields = form.elements;
-  const today = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Manila",
-  }).format(new Date());
+  const today = () =>
+    new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Asia/Manila",
+    }).format(new Date());
   const calculator = get("#calculator");
   const fareForm = get("#fare-form");
   const money = (n) =>
@@ -21,7 +22,7 @@
   let trips;
   const pinTrips = setupPins(fields, data);
   const walking = (m) =>
-    m < 10 ? "At the stop" : m + " m · ~" + Math.ceil(m / 75) + " min";
+    m < 10 ? "Already nearby" : m + " m · ~" + Math.ceil(m / 75) + " min";
 
   function escape(value) {
     const element = document.createElement("span");
@@ -44,8 +45,6 @@
   fill(fields.passenger, params.get("passenger"), "regular");
   fill(sort, params.get("sort"), "transfers");
   sort.setAttribute("aria-label", "Sort trips");
-  fields.date.value = params.get("date") || today;
-  if (!fields.date.value) fields.date.value = today;
 
   const portable =
     location.protocol === "file:" ||
@@ -61,7 +60,7 @@
 
   function calculate() {
     const km = Math.round(fareForm.elements.km.valueAsNumber * 100);
-    const date = fareForm.elements.date.value;
+    const date = today();
     get("#calculator tbody").innerHTML = Object.entries(labels)
       .map(([kind, name]) => {
         const price = (rider) => money(fare(data.rates, km, date, kind, rider));
@@ -84,7 +83,6 @@
   function openFares(km) {
     fareForm.elements.km.value = km || 4;
     if (!fareForm.elements.km.validity.valid) fareForm.elements.km.value = 4;
-    fareForm.elements.date.value = fields.date.value || today;
     calculate();
     calculator.closest("dialog").showModal();
   }
@@ -111,11 +109,13 @@
     const names = stops.map((n) => escape(n.name));
     const other = vehicle === "modern" ? "Traditional" : "Modern PUJ";
     return `<div class="leg" style="--line:${route.color}">
-      <h3>${i ? "Transfer" : "Board"} at ${names[0]}</h3>
+      <h3>${stops[0].ridePath ? "Wait near the pin on " + names[0] : (i ? "Transfer" : "Board") + " at " + names[0]}</h3>
+      ${stops[0].ridePath ? '<p class="route-note">Look for a ' + (vehicle === "modern" ? "modern PUJ" : "jeepney") + " heading toward <b>" + names[1] + "</b>. The pin is approximate. Wait off the road where loading is allowed.</p>" : ""}
       <div class="ride"><svg><use href="#bus"/></svg><b>${escape(route.line)} · ${escape(route.sign)}</b>
       <span>${line ? "" : money(price)}</span></div>
       <p>Toward ${escape(terminal)} · ${distance / 100} km</p>
-      ${["LD", "LL"].includes(route.line) ? "<p>Leganes service · Confirm the sign and city entry. " + (route.line === "LD" ? "Return via SM Strata. Mapped to Fish Port junction." : "") + "</p>" : ""}
+      ${["LD", "LL"].includes(route.line) ? "<p>Leganes service · Confirm the sign and city entry. " + (route.line === "LD" ? "Return via SM Strata. Mapped to Tanza–Infante." : "") + "</p>" : ""}
+      ${["OA", "OD", "SM", "SB"].includes(route.line) ? "<p>Use the town name on the sign. Confirm the fare and last stop with the driver.</p>" : ""}
       ${["PL", "PD"].includes(route.line) ? "<p>Look for the Pavia " + (route.line === "PD" ? "Diversion" : "La Paz") + " sign.</p>" : ""}
       ${
         line
@@ -206,6 +206,7 @@
   function search(scroll = false, page = 1) {
     const query = {
       ...Object.fromEntries(new FormData(form)),
+      date: today(),
       sort: sort.value,
       vehicle,
       line,

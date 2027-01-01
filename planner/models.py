@@ -36,6 +36,21 @@ class SourcedRecord(models.Model):
         abstract = True
 
 
+# Public maps embedded in the route index. Only link out to the originals.
+GUIDE_MAPS = {
+    "1": "1-DPGv82VEZf-JVVSDBqY-a2ZdDRonA8",
+    "2": "1V-3Bh3HxxrNWuxs-tdNPQhBPNazKAOA",
+    "3": "1MMCTYkNoRM0EqfwgZl41G9svXPxiCOo",
+    "4": "18HT-LgpgqWqeLuil5A2Bf5UO3QI5bow",
+    "5": "1_SZ-9REEELGwGvmKyVcVcBqp3tQ_r1Y",
+    "7": "1fSM2XVdutimFh16z3paEz8-cVduOJpc",
+    "9": "1U7xHkU6VfibbtB8ISjO71M0bN8Ewo6E",
+    "11": "1jk7GaoqaVZYtDaPPoXrpcaBNijm9fps",
+    "15": "1uq_dR5LMaf6A-Fnje_T8ofxb_IC_XMs",
+    "25": "1VKwFFL-nBXWWpuzhsiL-8jxgqQc__tE",
+}
+
+
 class Route(SourcedRecord):
     guide_url = models.URLField(blank=True)
     line = models.CharField(max_length=8)
@@ -47,8 +62,14 @@ class Route(SourcedRecord):
     is_demo = models.BooleanField(default=False)
 
     @property
+    def guide_map(self):
+        if not self.is_demo and self.line in GUIDE_MAPS:
+            return f"https://www.google.com/maps/d/viewer?mid={GUIDE_MAPS[self.line]}"
+        return ""
+
+    @property
     def is_provincial(self):
-        return self.line in {"PD", "PL", "LD", "LL"}
+        return self.line in {"PD", "PL", "LD", "LL", "OA", "OD", "SM", "SB"}
 
     class Meta:
         constraints = [

@@ -41,9 +41,9 @@
 <main class="shell">
   <section class="intro">
     <div>
-      <a class="demo" href="#about" data-open="about"><i></i>{% if city %}25 city routes + Pavia & Leganes{% else %}Demo data{% endif %}</a>
+      <a class="demo" href="#about" data-open="about"><i></i>{% if city %}25 city routes + 8 provincial routes{% else %}Demo data{% endif %}</a>
       <h1>Plan your jeepney trip</h1>
-      <p>Find routes and compare fares in Iloilo City, Pavia and Leganes.</p>
+      <p>Find routes and compare fares in Iloilo City and nearby towns.</p>
     </div>
     <img src="{% if offline %}{{ skyline }}{% else %}{% static 'city.svg' %}{% endif %}" alt="">
   </section>
@@ -60,7 +60,6 @@
       <button class="swap" type="button" aria-label="Swap start and destination" title="Swap stops" hidden><svg><use href="#swap"/></svg></button>
       <label><span>To</span><span class="control"><svg class="coral"><use href="#pin"/></svg>{{ form.destination }}</span></label>
       <label><span>Passenger</span><span class="control"><svg><use href="#user"/></svg>{{ form.passenger }}</span></label>
-      <label><span>Trip date</span>{{ form.date }}</label>
       <button class="btn find" type="submit"><svg><use href="#search-icon"/></svg>Find routes</button>
     </div>
     {% if offline %}<div class="pin-tools"><button id="from-pin" type="button">Place start pin</button><button id="to-pin" type="button">Place end pin</button><button id="gps" type="button">◎ Use my location</button></div>
@@ -119,11 +118,11 @@
             </div>
             <p>Toward {{ leg.terminal }} · {{ leg.distance|floatformat:"-2" }} km</p>
             {% if city %}<p class="guide-links"><a href="{{ leg.route.guide_url }}" target="_blank" rel="noopener">Ride guide ↗</a>{% if not overview %} · <a href="?line={{ leg.route.line }}#results">Full route</a>{% endif %}</p>{% endif %}
-            {% if leg.route.line == "LD" or leg.route.line == "LL" %}<p class="route-note">Check for {{ leg.route.sign }}. City access varies. {% if leg.route.line == "LD" %}For Leganes from SM City, check SM Strata. Only the section to Fish Port junction is mapped.{% endif %}</p>{% elif leg.route.is_provincial %}<p class="route-note">{{ leg.route.line }} is a planner label. Look for “{% if leg.route.line == "PD" %}Pavia Diversion{% else %}Pavia La Paz{% endif %}” on the vehicle.</p>{% endif %}
+            {% if leg.route.line == "LD" or leg.route.line == "LL" %}<p class="route-note">Check for {{ leg.route.sign }}. City access varies. {% if leg.route.line == "LD" %}For Leganes from SM City, check SM Strata. The map ends at Tanza–Infante.{% endif %}</p>{% elif leg.route.is_provincial %}<p class="route-note">{{ leg.route.line }} is a planner label. Look for “{% if leg.route.line == "PD" %}Pavia Diversion{% elif leg.route.line == "PL" %}Pavia La Paz{% else %}{{ leg.route.sign }}{% endif %}” on the vehicle.</p>{% endif %}
             {% if city and not overview %}
             <div class="comparison">
               <span>{{ other_label }} estimate <b>{% include "price.html" with amount=leg.alternate_fare %}</b></span>
-              <a href="{% url 'puj_fares' %}?km={{ leg.distance }}&amp;date={{ form.cleaned_data.date|date:'Y-m-d' }}">Fare details →</a>
+              <a href="{% url 'puj_fares' %}?km={{ leg.distance }}">Fare details →</a>
             </div>
             {% endif %}
             {% if leg.stops|length > 2 %}
@@ -178,7 +177,7 @@
     <div class="picker-head">
       <button class="close" type="button" aria-label="Close">×</button>
       <h2 id="pick-title">Choose a landmark</h2>
-      <input class="form-control" type="search" placeholder="Search 103 landmarks" aria-label="Search landmarks" autofocus>
+      <input class="form-control" type="search" placeholder="Search 119 landmarks" aria-label="Search landmarks" autofocus>
     </div>
     <div id="choices"></div>
   </dialog>
@@ -186,7 +185,7 @@
   <div id="routes" class="reference panel">
     <a href="/" class="close" aria-label="Close">×</a><h2>{% if city %}What to ride{% else %}Demo routes{% endif %}</h2>
     {% if city %}
-    <p>Search 25 city routes and four Pavia and Leganes services by landmark, route number or destination. PD and PL mean Pavia Diversion and La Paz. LD and LL mean Leganes Diversion and La Paz. Confirm the sign and city entry before boarding.</p>
+    <p>Search by landmark, route number or destination. Two-letter codes are JeepLink labels for provincial rides. Look for the town and route on the sign.</p>
     <input type="search" id="filter" class="form-control" placeholder="Try CPU, SM City or 21" aria-label="Search routes" hidden>
     <p id="no-matches" hidden>No route matches. Try a nearby landmark.</p>
     {% endif %}
@@ -194,7 +193,7 @@
     {% for group in groups %}{% with route=group.list.0 %}
     <details class="directory" data-line="{{ route.line }}">
       <summary><b class="line" style="--line:{{ route.color }}">{{ route.line }}</b> {{ route.sign }}<svg class="chevron"><use href="#down"/></svg></summary>
-      {% if city %}<p><a href="?line={{ route.line }}#results">View route map</a> · <a href="{{ route.guide_url }}" target="_blank" rel="noopener">Ride guide ↗</a></p>{% endif %}
+      {% if city %}<p><a href="?line={{ route.line }}#results">View route map</a> · <a href="{{ route.guide_url }}" target="_blank" rel="noopener">Ride guide ↗</a>{% if route.guide_map %} · <a href="{{ route.guide_map }}" target="_blank" rel="noopener">Guide map ↗</a>{% endif %}</p>{% endif %}
       {% for service in group.list %}<h3>{{ service.get_direction_display }}</h3>
       <p>{% for visit in service.ordered %}{{ visit.stop }}{% if not forloop.last %} → {% endif %}{% endfor %}</p>
       {% endfor %}
@@ -215,13 +214,14 @@
   </div>
   <div id="about" class="reference panel">
     <a href="/" class="close" aria-label="Close">×</a><h2>About JeepLink Iloilo</h2>
-    <p>Compare direct jeepney rides and trips with one change. Pick a passenger type and a date to see a fare estimate in Philippine pesos.</p>
+    <p>Compare direct jeepney rides and trips with one change. Pick a passenger type to see a fare estimate in Philippine pesos.</p>
     {% if city %}
     <h3>Where the routes come from</h3>
-    <p>The 25 lines follow the <a href="https://naro.law.upd.edu.ph/issuances/1644">2023 LTFRB plan</a> and <a href="https://shemaegomez.com/iloilo-city-jeepney-routes/">She Mae Gomez’s commuter guide</a>. Landmark positions, transfers and paths between them are estimates. Check the sign and boarding side locally. Service is not tracked live.</p>
+    <p>The 25 numbered lines follow the <a href="https://naro.law.upd.edu.ph/issuances/1644">2023 LTFRB plan</a> and <a href="https://shemaegomez.com/iloilo-city-jeepney-routes/">She Mae Gomez’s commuter guide</a>. Landmark positions, transfers and paths between them are estimates. Check the sign and boarding side locally. Service is not tracked live.</p>
     <p>For <a href="https://shemaegomez.com/faq/ungka-rob-pavia-to-robinsons-place-iloilo-rob-main/">GT Mall and Robinsons Pavia Terminal</a>, check Routes 3, 4 and 22 plus the Pavia–Diversion and Pavia–La Paz services. These extensions follow commuter guides. Confirm the final stop before boarding.</p>
     <h3>Nearby rides</h3>
-    <p>JeepLink checks mapped walks up to 1 km for a lower fare or a direct ride when your start requires a transfer. It compares the lowest estimated fare from your selected start for the same destination, passenger, vehicle and date. Times assume 75 metres per minute. Paths may include roads without sidewalks or steps. Check crossings, access and pickup points locally.</p>
+    <p>Place a start pin or use your location to compare walking to a landmark with meeting a passing jeepney on a nearby street. Follow signs and use permitted loading areas. Roadside suggestions are approximate.</p>
+    <p>JeepLink checks mapped walks up to 1 km for a lower fare or a direct ride when your start requires a transfer. It compares the lowest estimated fare from your selected start for the same destination, passenger and vehicle. Times assume 75 metres per minute. Paths may include roads without sidewalks or steps. Check crossings, access and pickup points locally.</p>
     <h3>How fares work</h3>
     <p>Choose <b>Modern PUJ</b> for a modern jeepney or minibus. Select <b>Traditional jeepney</b> to compare totals for the same trip. Vehicle availability varies by route.</p>
     <p>The <a href="{{ matrix_url }}">September 28, 2026 rates</a> start at ₱17 regular or ₱13.50 student for a modern PUJ and ₱14 or ₱11.25 for a traditional jeepney. Each base fare covers 4 km. See the <a href="{% url 'puj_fares' %}">fare calculator</a> for the additional rates.</p>
