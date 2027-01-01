@@ -110,6 +110,7 @@ def document():
             "form": TripForm(city=True),
             "routes": routes,
             "network": data,
+            "atlas": json.loads((settings.BASE_DIR / "data/city/atlas.json").read_bytes()),
             "matrix_url": MATRIX_URL,
             "local_url": LOCAL_URL,
             "vehicles": VEHICLES,
@@ -127,6 +128,8 @@ def document():
                 inline_asset(p)
                 for p in (
                     "vendor/leaflet/leaflet.js",
+                    "atlas.js",
+                    "pin-route.js",
                     "planner.js",
                     "routing.js",
                     "nearby.js",

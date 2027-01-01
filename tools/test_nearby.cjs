@@ -67,3 +67,33 @@ const [premium] = nearbyTrips(data, query, [{ legs: [{}, {}], total: 2500 }]);
 assert.equal(premium.saved, -150);
 assert(premium.skipsTransfer);
 assert.equal(nearbyTrips(data, query, [{ legs: [{}], total: 2500 }]).length, 0);
+
+// Run the same pin routing logic as the app against the compiled local street graph.
+const atlas = require("../data/city/atlas.json");
+const engine = require("../static/pin-route.js")(
+  {
+    ...atlas,
+    points: atlas.points.map(([a, b]) => [10 + a / 1e5, 122 + b / 1e5]),
+  },
+  findTrips,
+);
+const pinned = { ...defaults, origin: "from", destination: "to" };
+const pins = { from: [10.78603, 122.58878], to: [10.71366, 122.55213] };
+const plans = engine.plan(data, pinned, pins);
+assert(plans.some((t) => t.legs.length === 1 && t.legs[0].route.line === "LD"));
+assert(
+  plans.every(
+    (t) =>
+      t.access && t.exit && t.walkMeters === t.access.meters + t.exit.meters,
+  ),
+);
+assert.equal(engine.plan(data, pinned, { ...pins, from: [0, 0] }).length, 0);
+assert.equal(engine.plan(data, pinned, { ...pins, to: pins.from }).length, 0);
+assert(
+  engine
+    .plan(data, pinned, {
+      from: atlas.stops["c-ui"].slice(0, 2),
+      to: atlas.stops["c-market"].slice(0, 2),
+    })
+    .some((t) => !t.legs.length && t.total === 0),
+);

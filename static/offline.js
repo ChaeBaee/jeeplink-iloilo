@@ -3,7 +3,7 @@
 (() => {
   const get = (selector) => document.querySelector(selector);
   const data = JSON.parse(get("#network").textContent);
-  const roads = data.nodes.filter((n) => n.path.length).map((n) => n.path);
+
   const params = new URLSearchParams(location.search);
   const form = get("#search");
   const fields = form.elements;
@@ -19,6 +19,9 @@
     params.get("vehicle") === "traditional" ? "traditional" : "modern";
   let line = params.get("line") || "";
   let trips;
+  const pinTrips = setupPins(fields, data);
+  const walking = (m) =>
+    m < 10 ? "At the stop" : m + " m · ~" + Math.ceil(m / 75) + " min";
 
   function escape(value) {
     const element = document.createElement("span");
@@ -112,6 +115,7 @@
       <div class="ride"><svg><use href="#bus"/></svg><b>${escape(route.line)} · ${escape(route.sign)}</b>
       <span>${line ? "" : money(price)}</span></div>
       <p>Toward ${escape(terminal)} · ${distance / 100} km</p>
+      ${["LD", "LL"].includes(route.line) ? "<p>Leganes service · Confirm the sign and city entry. " + (route.line === "LD" ? "Return via SM Strata. Mapped to Fish Port junction." : "") + "</p>" : ""}
       ${["PL", "PD"].includes(route.line) ? "<p>Look for the Pavia " + (route.line === "PD" ? "Diversion" : "La Paz") + " sign.</p>" : ""}
       ${
         line
@@ -131,26 +135,39 @@
       ${i === legs.length - 1 ? '<h3 class="arrive">Get off at ' + names.at(-1) + "</h3>" : ""}
     </div>`;
   }
-  function card({ legs, distance, total }, i) {
-    const title = line
-      ? legs[0].route.direction
-      : legs.length === 1
-        ? "Direct"
-        : "1 transfer";
+  function card({ legs, distance, total, access, exit, walkMeters }, i) {
+    const footOnly = !legs.length;
+    const walks =
+      walkMeters == null || walkMeters < 10
+        ? ""
+        : walking(walkMeters) + " walking";
+    const step = (part, title) =>
+      part
+        ? `<p class="foot-step"><b>${title}</b> · ${walking(part.meters)}</p>`
+        : "";
+    const title = footOnly
+      ? "Walk only"
+      : line
+        ? legs[0].route.direction
+        : legs.length === 1
+          ? "Direct"
+          : "1 transfer";
     const badges = legs.map(
       ({ route }) =>
         `<b class="line" style="--line:${route.color}">${escape(route.line)}</b>`,
     );
-    const meta =
-      legs.length === 1
-        ? "No transfers"
-        : "Change at " + escape(legs[0].stops.at(-1).name);
+    const meta = footOnly
+      ? walks
+      : (walks ? walks + " · " : "") +
+        (legs.length === 1
+          ? "No transfers"
+          : "Change at " + escape(legs[0].stops.at(-1).name));
     return `<details class="panel trip" ${i ? "" : "open"}>
       <summary><div class="trip-title">${badges.join('<svg><use href="#arrow"/></svg>')}
         <strong>${title}</strong><span class="total">${line ? "" : money(total)}</span>
         <svg class="chevron"><use href="#down"/></svg></div>
-        <div class="meta">${distance / 100} km <i></i> ${meta}</div></summary>
-      <div class="directions">${legs.map(renderLeg).join("")}
+        <div class="meta">${footOnly ? "" : distance / 100 + " km ride · "}${meta}</div></summary>
+      <div class="directions">${step(access, footOnly ? "Walk to destination" : "Walk to " + escape(legs[0].stops[0].name))}${legs.map(renderLeg).join("")}${step(exit, "Walk to destination")}
         <a href="#map" class="map-link">Show on map ↓</a></div></details>`;
   }
   function renderPage(page, scroll) {
@@ -182,7 +199,7 @@
     if (visible.length)
       drawTrips(
         visible.map((t) => t.legs.map(mapLeg)),
-        roads,
+        visible,
       );
     if (scroll) get("#results").scrollIntoView();
   }
@@ -193,8 +210,10 @@
       vehicle,
       line,
     };
-    trips = findTrips(data, query);
-    showNearby(data, query, trips);
+    const custom = pinTrips(query);
+    trips = custom || findTrips(data, query);
+    if (custom) get("#nearby").hidden = true;
+    else showNearby(data, query, trips);
     get(".order").hidden = get(".vehicle-tabs").hidden = !!line;
     for (const tab of document.querySelectorAll("[data-vehicle]")) {
       tab.setAttribute("aria-current", String(vehicle === tab.dataset.vehicle));
@@ -217,6 +236,10 @@
           : pavia && origin.endsWith("pavia") && destination.endsWith("pavia")
             ? "These malls share a boarding area. Choose a city landmark."
             : "No matching trip. Try another landmark or browse Routes.";
+    if (custom)
+      note = trips.length
+        ? "Pin estimates · Compare walking, fare and transfers. Dotted gaps are approximate. Verify crossings and boarding points."
+        : "No mapped connection. Move the pin closer to a public street or select a nearby landmark. Walks to each ride are limited to 2.5 km.";
     get("#advice").textContent = note;
     renderPage(page, scroll);
   }

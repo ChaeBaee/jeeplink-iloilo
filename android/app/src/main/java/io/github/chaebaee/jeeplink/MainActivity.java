@@ -1,6 +1,10 @@
 package io.github.chaebaee.jeeplink;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.webkit.WebChromeClient;
+import android.webkit.GeolocationPermissions;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Insets;
@@ -24,6 +28,22 @@ import java.nio.charset.StandardCharsets;
 public final class MainActivity extends Activity {
     private static final String BASE = "https://appassets.androidplatform.net/";
     private WebView planner;
+    private GeolocationPermissions.Callback locationCallback;
+    private String locationOrigin;
+
+    private boolean hasLocation() {
+        return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] grants) {
+        super.onRequestPermissionsResult(code, permissions, grants);
+        if (code == 12 && locationCallback != null) {
+            locationCallback.invoke(locationOrigin, hasLocation(), false);
+            locationCallback = null;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -57,6 +77,28 @@ public final class MainActivity extends Activity {
         settings.setBlockNetworkLoads(true);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setGeolocationEnabled(true);
+        planner.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(
+                    String origin, GeolocationPermissions.Callback callback) {
+                if (!(BASE.equals(origin) || BASE.equals(origin + "/")) || locationCallback != null) {
+                    callback.invoke(origin, false, false);
+                } else if (hasLocation()) {
+                    callback.invoke(origin, true, false);
+                } else {
+                    locationOrigin = origin;
+                    locationCallback = callback;
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,
+                            Manifest.permission.ACCESS_FINE_LOCATION}, 12);
+                }
+            }
+
+            @Override
+            public void onGeolocationPermissionsHidePrompt() {
+                locationCallback = null;
+            }
+        });
         planner.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {

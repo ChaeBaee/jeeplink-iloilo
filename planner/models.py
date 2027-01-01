@@ -48,7 +48,7 @@ class Route(SourcedRecord):
 
     @property
     def is_provincial(self):
-        return self.line in {"PD", "PL"}
+        return self.line in {"PD", "PL", "LD", "LL"}
 
     class Meta:
         constraints = [

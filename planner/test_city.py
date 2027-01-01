@@ -22,10 +22,12 @@ class CityTests(TestCase):
         return plan(self.stops[a], self.stops[b], passenger, date(2026, 1, 1))
 
     def test_coverage_and_continuity(self):
-        self.assertEqual(len(self.stops), 102)
+        self.assertEqual(len(self.stops), 103)
         routes = Route.objects.prefetch_related("visits")
-        self.assertEqual({r.line for r in routes}, {str(i) for i in range(1, 26)} | {"PD", "PL"})
-        self.assertEqual(len(routes), 54)
+        self.assertEqual(
+            {r.line for r in routes}, {str(i) for i in range(1, 26)} | {"PD", "PL", "LD", "LL"}
+        )
+        self.assertEqual(len(routes), 58)
         for route in routes:
             self.assertTrue(route.guide_url.startswith("https://shemaegomez.com/"))
             visits = list(route.visits.all())
@@ -38,13 +40,24 @@ class CityTests(TestCase):
 
     def test_direct_lines_and_mapped_fare(self):
         trips = self.trips("jaro", "sm")
-        self.assertEqual({t.legs[0].route.line for t in trips if not t.transfers}, {"6", "21"})
+        self.assertEqual(
+            {t.legs[0].route.line for t in trips if not t.transfers}, {"6", "21", "LD"}
+        )
         self.assertEqual(trips[0].total, Decimal(15))
         self.assertEqual(self.trips("jaro", "sm", "student")[0].total, Decimal(12))
         data = trips[0].map_data()[0]
         self.assertGreater(len(data["path"]), len(data["points"]) * 3)
         self.assertEqual(data["points"][0][:2], data["path"][0])
         self.assertEqual(data["points"][-1][:2], data["path"][-1])
+
+    def test_leganes_corridors(self):
+        for a, b, line in [
+            ("leganes", "sm", "LD"),
+            ("strata", "leganes", "LD"),
+            ("leganes", "isatu", "LL"),
+            ("plazapaz", "leganes", "LL"),
+        ]:
+            self.assertIn(line, [t.legs[0].route.line for t in self.trips(a, b) if not t.transfers])
 
     def test_connections(self):
         trips = self.trips("cpu", "molo")
@@ -65,7 +78,7 @@ class CityTests(TestCase):
         self.assertGreater(len(leg.map_data()["path"]), 3)
 
     def test_each_direction_in_directory(self):
-        for i in [*range(1, 26), "PD", "PL"]:
+        for i in [*range(1, 26), "PD", "PL", "LD", "LL"]:
             response = self.client.get("/", {"line": i})
             self.assertEqual(len(response.context["maps"]), 2)
             self.assertContains(response, f"Route {i} ·")
@@ -79,7 +92,7 @@ class CityTests(TestCase):
         call_command("seed_demo", stdout=StringIO())
         call_command("seed_city", stdout=StringIO())
         self.assertTrue(Stop.objects.filter(pk=unrelated.pk).exists())
-        self.assertEqual(Route.objects.count(), 58)
+        self.assertEqual(Route.objects.count(), 62)
         response = self.client.get("/")
         self.assertNotContains(response, "Demo data")
         self.assertNotContains(response, "JeepLink sample fares")

@@ -81,6 +81,20 @@ public class OfflineTest {
                 if (SystemClock.elapsedRealtime() >= mapDeadline) fail("No walk drawn after expanding");
                 SystemClock.sleep(200);
             }
+            assertEquals("true", evaluate(app, """
+                (() => {
+                    const form = document.querySelector('#search');
+                    form.elements.origin.value = 'c-leganes';
+                    form.elements.destination.value = 'c-sm';
+                    form.requestSubmit();
+                    const hasRide = document.querySelector('.trip .line').textContent === "LD";
+                    document.querySelector('#from-pin').click();
+                    document.querySelector('#confirm-pin').click();
+                    form.requestSubmit();
+                    return hasRide && !!document.querySelector('.foot-step')
+                        && !!document.querySelector('#map canvas.atlas-art');
+                })()
+                """));
         }
     }
 }

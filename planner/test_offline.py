@@ -30,8 +30,8 @@ class OfflineTests(TestCase):
         self.assertNotContains(response, 'rel="stylesheet"')
         self.assertNotContains(response, 'src="/static/')
         data, _ = network()
-        self.assertEqual(len(data["services"]), 54)
-        self.assertEqual(len({v["code"] for v in data["nodes"]}), 102)
+        self.assertEqual(len(data["services"]), 58)
+        self.assertEqual(len({v["code"] for v in data["nodes"]}), 103)
         self.assertTrue(all(v["code"].startswith("c-") for v in data["nodes"]))
 
     def test_nearby_network_uses_mapped_city_connections(self):

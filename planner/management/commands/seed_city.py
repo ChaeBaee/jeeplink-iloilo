@@ -16,7 +16,8 @@ from planner.models import FareRule, Route, RouteStop, Stop
 DATA = settings.BASE_DIR / "data" / "city"
 SOURCE = "LTFRB MC 2023-036 / She Mae Gomez"
 PAVIA_SOURCE = "She Mae Gomez / Pavia commuter guides"
-PAVIA_COLORS = {"PD": "#096d79", "PL": "#923e69"}
+LEGANES_SOURCE = "She Mae Gomez / Leganes commuter guides"
+REGIONAL_COLORS = {"PD": "#096d79", "PL": "#923e69", "LD": "#225ca0", "LL": "#984927"}
 PALETTE = ("#00796b", "#7146ac", "#1b62ac", "#ac481e", "#9b3560", "#226833")
 
 
@@ -41,12 +42,12 @@ def validate_path(edge, previous):
 def load_network():
     shapes = json.loads((DATA / "paths.json").read_bytes())["lines"]
     lines = list(read_csv("lines.csv"))
-    if [r["line"] for r in lines] != [str(i) for i in range(1, 26)] + list(PAVIA_COLORS):
-        raise CommandError("Expected lines 1 through 25 and Pavia lines PD and PL")
+    if [r["line"] for r in lines] != [str(i) for i in range(1, 26)] + list(REGIONAL_COLORS):
+        raise CommandError("Expected lines 1 through 25 and regional lines PD, PL, LD and LL")
 
     # Only replace records from this importer. Never overwrite unrelated data.
     existing = Route.objects.filter(
-        is_demo=False, source__in=(SOURCE, PAVIA_SOURCE), verified_on=None
+        is_demo=False, source__in=(SOURCE, PAVIA_SOURCE, LEGANES_SOURCE), verified_on=None
     )
     old_stops = list(existing.values_list("visits__stop_id", flat=True))
     existing.delete()
@@ -85,10 +86,14 @@ def load_network():
                 line=number,
                 direction=direction,
                 sign=line["sign"],
-                source=PAVIA_SOURCE if number in PAVIA_COLORS else SOURCE,
+                source=LEGANES_SOURCE
+                if number in {"LD", "LL"}
+                else PAVIA_SOURCE
+                if number in REGIONAL_COLORS
+                else SOURCE,
                 guide_url=line["guide"],
-                color=PAVIA_COLORS[number]
-                if number in PAVIA_COLORS
+                color=REGIONAL_COLORS[number]
+                if number in REGIONAL_COLORS
                 else PALETTE[(int(number) - 1) % len(PALETTE)],
             )
             route.full_clean()
@@ -150,6 +155,6 @@ class Command(BaseCommand):
             raise CommandError(f"City import rolled back. {exc}") from exc
         self.stdout.write(
             self.style.SUCCESS(
-                f"Loaded 25 city lines and 2 Pavia connections, {stops} landmarks and {visits} visits."
+                f"Loaded 25 city lines and 4 Pavia and Leganes connections, {stops} landmarks and {visits} visits."
             )
         )
