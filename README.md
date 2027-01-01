@@ -3,16 +3,26 @@
 [![Django checks](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml/badge.svg)](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-007668)](LICENSE)
 
-**Find which jeepney to ride in Iloilo City and Pavia.** Search 102 landmarks across 25 numbered city routes and two Pavia services. Compare direct trips and one-transfer options, see where to board and change vehicles, and follow the route on a street map. **Plan new trips offline** with saved road paths and fare estimates.
+**Find which jeepney to ride in Iloilo City, Pavia and Leganes.** Search 103 landmarks across 25 numbered city routes and four first-town connections. Compare direct trips and one-transfer options, see where to board and change vehicles, and follow the route on a street map. **Plan new trips offline** with saved road paths and fare estimates.
 
-[![Download Android APK](https://img.shields.io/badge/Android-Download_APK-007668?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.2/JeepLink-Iloilo.apk)
-[![Download offline HTML](https://img.shields.io/badge/Browser-Offline_HTML-152f3b?style=for-the-badge)](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.2/JeepLink-Iloilo.html)
+[![Download Android APK](https://img.shields.io/badge/Android-Download_APK-007668?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v2.0.0-beta.1/JeepLink-Iloilo.apk)
+[![Download offline HTML](https://img.shields.io/badge/Browser-Offline_HTML-152f3b?style=for-the-badge)](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v2.0.0-beta.1/JeepLink-Iloilo.html)
 
-[Beta 2 release notes and checksums](https://github.com/ChaeBaee/jeeplink-iloilo/releases/tag/v1.0.0-beta.2) · The Android beta uses a temporary debug key. You may need to uninstall an earlier test build before installing an update.
+[2.0 Beta 1 release notes and checksums](https://github.com/ChaeBaee/jeeplink-iloilo/releases/tag/v2.0.0-beta.1) · The Android beta uses a temporary debug key. You may need to uninstall an earlier test build before installing an update.
 
 > **Independent planning guide.** Route names and corridors draw on [LTFRB MC 2023-036](https://naro.law.upd.edu.ph/issuances/1644) and [She Mae Gomez’s route guide](https://shemaegomez.com/iloilo-city-jeepney-routes/). Road paths, pickup locations, transfers and fares are estimates. Confirm the sign, boarding side and posted fare with the operator.
 
 ![JeepLink showing Route 21 from Jaro Plaza to SM City Iloilo along mapped streets](docs/planner.png)
+
+## Start or finish anywhere on the offline map
+
+Open **Place start pin** or **Place end pin**. Tap a point or pan the map under the crosshair, confirm it and choose **Find routes**. You can mix pins with landmarks. On the Django site, select **Plan with map pins or my location** to open the bundled planner.
+
+- **Use my location** requests a single position. Check the accuracy and adjust the point before confirming. If permissions or positioning are unavailable, use a pin. JeepLink processes coordinates on the device.
+- Compare suggested rides, walking distances and estimated prices. Dashed lines show mapped walks. Dots connect approximate pins and stops to the path. Check crossings and access on the ground.
+- Zoom in for quieter streets, major road names and nearby landmarks. Zoom out for districts, parks and waterways. The map works without street tiles.
+
+Pin searches check up to five reachable landmarks per pinned end within a 2.5 km walk. A walking-only option can appear within 3 km. This is a shortlist, and coverage depends on mapped paths. [Map sources and limits](docs/data.md)
 
 ## Nearby rides and dark mode
 
@@ -26,19 +36,19 @@ Use the sun or moon in the header to switch themes. JeepLink follows your device
 
 ## Android app
 
-[Download JeepLink-Iloilo.apk](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.2/JeepLink-Iloilo.apk) and open it on your Android phone. Requires Android 8 or later with a recent Android System WebView.
+[Download JeepLink-Iloilo.apk](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v2.0.0-beta.1/JeepLink-Iloilo.apk) and open it on your Android phone. Requires Android 8 or later with a recent Android System WebView.
 
-The app includes the full planner and maps on first launch. It requests no internet or location permission. Links to external guides open in your browser. To refresh saved routes or prices, install a newer build.
+The app includes the full planner and maps on first launch. It has no internet permission. Location access is optional and only requested when you use the location button. Links to external guides open in your browser. To refresh saved routes or prices, install a newer build.
 
 See [Android build instructions](android/README.md) to build it yourself.
 
 ## Use it offline
 
-**Portable file** · [Download JeepLink-Iloilo.html](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v1.0.0-beta.2/JeepLink-Iloilo.html) and open it in a JavaScript-enabled browser. You can also get it from **Offline ready → Download HTML copy** in the running app. The file works without Python, the server or a connection. Some phone file viewers disable JavaScript. Open it in a browser and try a search before traveling.
+**Portable file** · [Download JeepLink-Iloilo.html](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v2.0.0-beta.1/JeepLink-Iloilo.html) and open it in a JavaScript-enabled browser. You can also get it from **Offline ready → Download HTML copy** in the running app. The file works without Python, the server or a connection. Some phone file viewers disable JavaScript. Open it in a browser and try a search before traveling.
 
 **Home screen** · On a phone, use an HTTPS deployment of JeepLink. Open the planner once online, wait for **Offline ready**, then use your browser’s install or home-screen option. Open the installed app online once and check for the same message. You can now close it, switch to airplane mode and reopen it to plan a new trip. Local development also works on localhost. The GitHub repository itself does not host a live Django site.
 
-- Search all 102 landmarks, compare direct rides and transfers, view either direction of each route and calculate modern or traditional jeepney fares.
+- Search all 103 landmarks, compare direct rides and transfers, view either direction of each route and calculate modern or traditional jeepney fares.
 - Pinch or zoom the saved road paths and tap a stop for its name. Full street tiles and external ride guides require internet.
 - Reopen online to refresh the installed planner after a data update. Download a new HTML file to replace an older portable copy. Clearing site data also clears the installed planner’s offline cache.
 - The service worker saves the public city network and app assets. It does not cache search history, private pages or OpenStreetMap tiles.
@@ -47,6 +57,8 @@ See [Android build instructions](android/README.md) to build it yourself.
 
 | Start | Destination | What to try |
 | --- | --- | --- |
+| Leganes Town Plaza | SM City Iloilo | Look for Leganes Diversion. For the return, check SM Strata. |
+| Leganes Town Plaza | La Paz Plaza | Compare the direct Leganes La Paz ride via ISAT U with transfers. |
 | GT Mall Pavia | SM City Iloilo | Compare Route 4 via Festive Walk and the Pavia–Diversion jeepney. |
 | Robinsons Pavia Terminal | Plaza Libertad | See Route 3 via CPU and Jaro. |
 | Robinsons Pavia Terminal | ISAT U | Compare Route 22 with the Pavia–La Paz jeepney. |
@@ -87,7 +99,7 @@ Copy-Item .env.example .env
 & $python manage.py runserver
 ```
 
-Already using JeepLink? Run the migration and `seed_city` steps after updating to load Pavia stops and the revised fares. City routes take priority over the separate fictional network.
+Already using JeepLink? Run the migration and `seed_city` steps after updating to load the new Leganes services and updated fare estimates. City routes take priority over the separate fictional network.
 
 Open [localhost:8000](http://127.0.0.1:8000/). Stop the server with **Ctrl+C**. For later runs from the project folder, use `.\.venv\Scripts\python.exe manage.py runserver`.
 

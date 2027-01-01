@@ -2,7 +2,7 @@
 
 ## What is covered
 
-The city dataset contains 25 numbered lines, two Pavia services, 102 landmarks and 54 ordered direction lists. The app covers direct rides and trips with one transfer. It does not include every loading bay, provincial jeepney, bus, ferry or temporary diversion. The searchable **Routes** directory links to rider guides for individual lines and destination categories.
+The city dataset contains 25 numbered lines, two Pavia services, two Leganes services, 103 landmarks and 58 ordered direction lists. The app covers direct rides and trips with one transfer. It does not include every loading bay, provincial jeepney, bus, ferry or temporary diversion. The searchable **Routes** directory links to rider guides for individual lines and destination categories.
 
 - [LTFRB Memorandum Circular 2023-036](https://naro.law.upd.edu.ph/issuances/1644), issued August 23, 2023, is the registered plan. The [readable copy](https://ilonggoengineer.com/wp-content/uploads/2025/04/mc-2023-036.pdf) describes streets and landmarks. The circular groups routes by classification.
 - [She Mae Gomez’s city index](https://shemaegomez.com/iloilo-city-jeepney-routes/) supplies the familiar 1–25 numbering and links to individual commuter guides. This independent source also lists several outside-city routes separately. The app links to her articles without bundling the articles or embedded maps.
@@ -10,7 +10,13 @@ The city dataset contains 25 numbered lines, two Pavia services, 102 landmarks a
 
 The route plan establishes corridors. JeepLink selects representative landmarks and splits the published circuits into two sections for browsing. A trip can follow the ordered circuit across the split. The planner never reverses a sequence to manufacture a return trip. It does not assume a vehicle continues through the outer terminus. Stops on opposite sides of a street can share one landmark. A change may require walking or crossing a road.
 
-The route and fare source dates describe the references. Blank verification dates mean no field check has been recorded. Check service, current detours, safe boarding locations and vehicle type locally. There is no live GPS or automatic feed.
+The route and fare source dates describe the references. Blank verification dates mean no field check has been recorded. Check service, current detours, safe boarding locations and vehicle type locally. Location can set a passenger pin. There is no live vehicle tracking or automatic feed.
+
+## Leganes connections
+
+**LD** and **LL** are planner labels. The [Diversion guide](https://shemaegomez.com/leganes-jeepney-route/) connects Leganes Plaza to Tagbak, Jaro Plaza, SM City and the Tanza area. The map ends at Fish Port junction and omits the final turnaround. For the northbound trip check [SM Strata across from SM City](https://shemaegomez.com/faq/jaro-plaza-to-sm-city-iloilo/). The [La Paz guide](https://shemaegomez.com/leganes-la-paz-route/) connects Leganes Plaza to La Paz Plaza via Jaro and ISAT U. Neither route assumes a through ride across its turnaround.
+
+These guides establish corridors. Exact pickup spots, vehicle types and current entry times need local confirmation. [Iloilo Province has reported limits on first-town PUJ entry](https://www.iloilo.gov.ph/index.php/en/public-administration-news/40-first-town-jeepneys-can-now-enter-iloilo-city). For [Festive Walk](https://shemaegomez.com/faq/leganes-to-festive/), check a transfer to Route 21 at Tagbak or Jaro.
 
 ## Pavia boarding areas
 
@@ -30,9 +36,23 @@ way["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_stre
 out geom;
 ```
 
-Save the raw JSON to `build/walkways.json` and run `python tools/walks.py build/walkways.json` after updating landmarks. The current extract has 544 directed walks from 80 of 102 landmarks. Walking time assumes 75 m/min. Paths over 1 km are excluded.
+Save the raw JSON to `build/walkways.json` and run `python tools/walks.py build/walkways.json` after updating landmarks. The current extract has 544 directed walks from 80 of 103 landmarks. Walking time assumes 75 m/min. Paths over 1 km are excluded.
 
 The browser and Android app use the same comparison code. For trips with a match at the selected start, the planner checks every nearby pickup against the least expensive known fare for that destination, date, passenger and vehicle. A direct ride can also qualify if the start requires a transfer. A longer walk is omitted when another option is at least as cheap and requires no more rides. Fare differences are hidden when either estimate is missing. Online pages request the public network separately and cache it for five minutes. Offline files contain all the required data.
+
+## Offline map and pin routing
+
+The [atlas compiler](../tools/atlas.py) packs OpenStreetMap vertices, road classes, water, parks, landmarks and directed walking edges into [atlas.json](../data/city/atlas.json). Alongside the walking extract above, save this Overpass result to `build/water.json` and run `python tools/atlas.py build/walkways.json build/water.json`. Refresh the atlas after changing any landmark. The extracts date from December 31, 2026 and January 1, 2027 UTC.
+
+```overpass
+[out:json][timeout:80];
+(way["waterway"~"^(river|canal)$"](10.66,122.46,10.81,122.62);
+ way["natural"="water"](10.66,122.46,10.81,122.62);
+ way["leisure"="park"](10.66,122.46,10.81,122.62););
+out geom;
+```
+
+Pins snap to a walking node within 150 m. Dijkstra searches forward for boarding and backward for alighting. Each pinned end uses up to five nearby landmarks within 2.5 km. Candidates prioritize fewer transfers, less walking and lower prices, with walking-only trips up to 3 km. Unmapped gaps at the ends count toward estimates but may cross barriers. Maps do not confirm public access, safe crossings or accessibility. Pins stay in memory until the page closes or reloads.
 
 ## How paths are built
 
@@ -54,7 +74,7 @@ out geom;
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Review flagged detours, signs and street changes against the latest published instructions before redistributing an update. Refresh manually after route changes. The street audit checked 619 landmark connections comprising 15,398 directed edges against the downloaded network. Service availability requires separate confirmation.
+Review flagged detours, signs and street changes against the latest published instructions before redistributing an update. Refresh manually after route changes. Before the Leganes expansion the street audit checked 619 landmark connections comprising 15,398 directed edges against the downloaded network. Service availability requires separate confirmation.
 
 ## Fare estimates
 
@@ -66,7 +86,7 @@ For October 8, 2023 through September 27, 2026 the planner models [air-condition
 
 The estimate counts each started kilometer over four and rounds each ride to the nearest ₱0.25. This is a distance-based planning assumption. The selected schedule uses the vehicle and passenger class on the trip date, independently for each leg. The trip date does not recreate historical service.
 
-JeepLink has no verified stop-to-stop operator matrices for GT Mall Pavia or Robinsons Pavia Terminal. Check the posted price before boarding. Reseed the city data after changing the reference rates.
+JeepLink has no verified stop-to-stop operator matrices for Leganes, GT Mall Pavia or Robinsons Pavia Terminal. Check the posted price before boarding. Reseed the city data after changing the reference rates.
 
 ## Updating the local database
 
