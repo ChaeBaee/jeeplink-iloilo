@@ -145,6 +145,8 @@ public final class MainActivity extends Activity {
         planner.evaluateJavascript(
                 "(() => { const dialog = document.querySelector('dialog[open]');"
                 + "if (dialog) { dialog.close(); return true; }"
+                + "const close = document.querySelector('.expanded #expand-map');"
+                + "if (close) { close.click(); return true; }"
                 + "if (window.scrollY > 0) { window.scrollTo(0,0); return true; }"
                 + "return false; })()", handled -> {
                     if (!"true".equals(handled)) finish();

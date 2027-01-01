@@ -7,9 +7,10 @@
   const params = new URLSearchParams(location.search);
   const form = get("#search");
   const fields = form.elements;
-  const today = new Intl.DateTimeFormat("sv-SE", {
+  const calendar = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Manila",
-  }).format(new Date());
+  });
+  const today = () => calendar.format(new Date());
   const calculator = get("#calculator");
   const fareForm = get("#fare-form");
   const money = (n) =>
@@ -19,7 +20,8 @@
     params.get("vehicle") === "traditional" ? "traditional" : "modern";
   let line = params.get("line") || "";
   let trips;
-  const pinTrips = setupPins(fields, data);
+  const mobile = document.documentElement.classList.contains("android");
+  const pins = mobile ? setupAndroid(form, data) : { plan: setupPins(fields, data) };
   const walking = (m) =>
     m < 10 ? "At the stop" : m + " m · ~" + Math.ceil(m / 75) + " min";
 
@@ -44,8 +46,10 @@
   fill(fields.passenger, params.get("passenger"), "regular");
   fill(sort, params.get("sort"), "transfers");
   sort.setAttribute("aria-label", "Sort trips");
-  fields.date.value = params.get("date") || today;
-  if (!fields.date.value) fields.date.value = today;
+  if (!mobile) {
+    fields.date.value = params.get("date") || today();
+    if (!fields.date.value) fields.date.value = today();
+  }
 
   const portable =
     location.protocol === "file:" ||
@@ -61,7 +65,15 @@
 
   function calculate() {
     const km = Math.round(fareForm.elements.km.valueAsNumber * 100);
-    const date = fareForm.elements.date.value;
+    const date = mobile ? today() : fareForm.elements.date.value;
+    if (mobile) {
+      get("#rates").innerHTML = Object.entries(labels).flatMap(([kind, label]) =>
+        ["regular", "student"].map(rider => {
+          const rule = data.rates.find(([day, v, r]) => day <= date && v === kind && rider === r);
+          return `<tr><th scope="row">${label}<small>${rider}</small></th>
+            <td>${money(rule?.[4] ?? null)}</td><td>${money(rule?.[5] ?? null)}</td></tr>`;
+        })).join("");
+    }
     get("#calculator tbody").innerHTML = Object.entries(labels)
       .map(([kind, name]) => {
         const price = (rider) => money(fare(data.rates, km, date, kind, rider));
@@ -84,7 +96,7 @@
   function openFares(km) {
     fareForm.elements.km.value = km || 4;
     if (!fareForm.elements.km.validity.valid) fareForm.elements.km.value = 4;
-    fareForm.elements.date.value = fields.date.value || today;
+    if (!mobile) fareForm.elements.date.value = fields.date.value || today();
     calculate();
     calculator.closest("dialog").showModal();
   }
@@ -168,7 +180,7 @@
         <svg class="chevron"><use href="#down"/></svg></div>
         <div class="meta">${footOnly ? "" : distance / 100 + " km ride · "}${meta}</div></summary>
       <div class="directions">${step(access, footOnly ? "Walk to destination" : "Walk to " + escape(legs[0].stops[0].name))}${legs.map(renderLeg).join("")}${step(exit, "Walk to destination")}
-        <a href="#map" class="map-link">Show on map ↓</a></div></details>`;
+        <a href="#map" class="map-link">${mobile ? "View map ↑" : "Show on map ↓"}</a></div></details>`;
   }
   function renderPage(page, scroll) {
     document
@@ -196,24 +208,32 @@
         renderPage(page + Number(a.dataset.page), true);
       };
     }
+    if (mobile) document.querySelector(".map-section").classList.toggle("empty-map", !visible.length);
     if (visible.length)
       drawTrips(
         visible.map((t) => t.legs.map(mapLeg)),
         visible,
       );
-    if (scroll) get("#results").scrollIntoView();
+    if (scroll) {
+      if (mobile && page === 1) window.scrollTo(0, 0);
+      else get("#results").scrollIntoView();
+    }
   }
   function search(scroll = false, page = 1) {
     const query = {
       ...Object.fromEntries(new FormData(form)),
+      ...(mobile ? { date: today() } : {}),
       sort: sort.value,
       vehicle,
       line,
     };
-    const custom = pinTrips(query);
+    const custom = pins.plan(query);
     trips = custom || findTrips(data, query);
-    if (custom) get("#nearby").hidden = true;
-    else showNearby(data, query, trips);
+    if (custom) {
+      get("#nearby").replaceChildren();
+      get("#nearby").hidden = true;
+    }
+    else showNearby(data, query, trips, pins.nearby?.(query, trips));
     get(".order").hidden = get(".vehicle-tabs").hidden = !!line;
     for (const tab of document.querySelectorAll("[data-vehicle]")) {
       tab.setAttribute("aria-current", String(vehicle === tab.dataset.vehicle));
@@ -238,7 +258,7 @@
             : "No matching trip. Try another landmark or browse Routes.";
     if (custom)
       note = trips.length
-        ? "Pin estimates · Compare walking, fare and transfers. Dotted gaps are approximate. Verify crossings and boarding points."
+        ? "Estimated roadside stops. Check crossings and boarding restrictions."
         : "No mapped connection. Move the pin closer to a public street or select a nearby landmark. Walks to each ride are limited to 2.5 km.";
     get("#advice").textContent = note;
     renderPage(page, scroll);

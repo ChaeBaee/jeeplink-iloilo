@@ -41,7 +41,7 @@ public class OfflineTest {
                     form.elements.origin.value = 'c-gtpavia';
                     form.elements.destination.value = 'c-sm';
                     form.elements.passenger.value = 'student';
-                    form.elements.date.value = '2026-12-31';
+                    if (form.elements.date) return false;
                     form.requestSubmit();
                     return document.querySelector('.trip .total').textContent.includes('17.25');
                 })()
@@ -88,7 +88,8 @@ public class OfflineTest {
                     form.elements.destination.value = 'c-sm';
                     form.requestSubmit();
                     const hasRide = document.querySelector('.trip .line').textContent === "LD";
-                    document.querySelector('#from-pin').click();
+                    document.querySelector('#open-pins').click();
+                    if (!document.querySelector('#to-pin')) return false;
                     document.querySelector('#confirm-pin').click();
                     form.requestSubmit();
                     return hasRide && !!document.querySelector('.foot-step')

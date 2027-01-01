@@ -7,7 +7,7 @@ The app loads a copy of the Django offline export into Android System WebView. T
 Install JDK 17, Gradle 8.13, Android SDK platform 36 and Build Tools 35.0.0. Set `ANDROID_HOME` to your SDK. Follow the [project setup](../README.md#run-on-windows) through `seed_city`. From the repository root in PowerShell, run
 
 ```powershell
-.\.venv\Scripts\python.exe manage.py export_offline
+.\.venv\Scripts\python.exe manage.py export_offline --android
 gradle -p android assembleDebug
 ```
 
