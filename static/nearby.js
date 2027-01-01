@@ -18,9 +18,8 @@ if (onlineOrder && document.querySelector("#nearby")) {
     });
 }
 
-function showNearby(data, query, trips) {
+function showNearby(data, query, trips, offers = nearbyTrips(data, query, trips)) {
   const panel = document.querySelector("#nearby");
-  const offers = nearbyTrips(data, query, trips);
   panel.replaceChildren();
   panel.hidden = !!query.line || !trips.length;
   if (panel.hidden) return;
@@ -104,8 +103,8 @@ function showNearby(data, query, trips) {
       <div class="walk-guide">
         ${base !== null ? `<p>Lowest fare from ${text(start)} · <b>${money(base)}</b></p>` : ""}
         ${legs.join("")}
-        <p>Walking paths and fares are estimates. Check crossings and pickup points locally.</p>
-        <a href="#map" class="walk-link">View walk &amp; ride on map ↓</a>
+        <p>Walks and fares are estimates. Wait off the road for the indicated jeepney or modern PUJ where loading is allowed.</p>
+        <a href="#map" class="walk-link">View walk &amp; ride on map</a>
       </div>`;
       const preview = () => {
         list.querySelectorAll(".walk-card[open]").forEach((other) => {

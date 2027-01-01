@@ -104,7 +104,9 @@ def main():
     raw = json.loads(Path(sys.argv[1]).read_bytes())
     graph, coords, candidates = build(raw["elements"])
     shapes = {}
-    for line in read("lines.csv"):
+    # Trace the conflicting published Route 14 alignment for map comparison
+    # only. seed_city loads the planning lines from lines.csv.
+    for line in read("lines.csv") + read("comparison.csv"):
         key = line["line"]
         out, back = line["outbound"].split(), line["return"].split()
         assert out[-1] == back[0]

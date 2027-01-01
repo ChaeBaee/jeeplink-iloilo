@@ -13,7 +13,7 @@ from django.views.decorators.gzip import gzip_page
 
 from .fares import INCLUDED_KM, LOCAL_URL, MATRIX_URL, RATES, VEHICLES
 from .forms import TripForm
-from .models import FareRule
+from .models import FareRule, Stop
 from .routing import service_graph
 
 STATIC = settings.BASE_DIR / "static"
@@ -99,12 +99,47 @@ def svg(name):
     return "data:image/svg+xml;base64," + base64.b64encode((STATIC / name).read_bytes()).decode()
 
 
-def document():
+def comparison():
+    """Keep the conflicting published alignment out of the routing graph."""
+    paths = json.loads((settings.BASE_DIR / "data/city/paths.json").read_bytes())["lines"][
+        "14-guide"
+    ]
+    names = dict(Stop.objects.filter(code__startswith="c-").values_list("code", "name"))
+    result = []
+    for direction, edges in paths.items():
+        stops = [{"name": names["c-" + edges[0]["from"]], "path": []}]
+        stops.extend({"name": names["c-" + edge["to"]], "path": edge["points"]} for edge in edges)
+        distance = round(sum(edge["meters"] for edge in edges) / 10)
+        route = {
+            "line": "14",
+            "sign": "Hibao-an – Jaro via SM City · Guide only",
+            "direction": direction.title(),
+            "color": "#7146ac",
+        }
+        result.append(
+            {
+                "distance": distance,
+                "legs": [
+                    {
+                        "route": route,
+                        "stops": stops,
+                        "terminal": stops[-1]["name"],
+                        "distance": distance,
+                    }
+                ],
+            }
+        )
+    return result
+
+
+def document(android=False):
     data, routes = network()
+    data["comparison"] = comparison()
     return render_to_string(
         "planner.html",
         {
             "offline": True,
+            "android": android,
             "city": True,
             "ready": True,
             "form": TripForm(city=True),
@@ -122,6 +157,7 @@ def document():
                     "vendor/bootstrap/bootstrap.min.css",
                     "vendor/leaflet/leaflet.css",
                     "app.css",
+                    *(["android.css"] if android else []),
                 )
             ),
             "scripts": "\n".join(
@@ -133,6 +169,7 @@ def document():
                     "planner.js",
                     "routing.js",
                     "nearby.js",
+                    *(["android.js"] if android else []),
                     "offline.js",
                 )
             ),

@@ -3,7 +3,7 @@
 [![Django checks](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml/badge.svg)](https://github.com/ChaeBaee/jeeplink-iloilo/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-007668)](LICENSE)
 
-**Find which jeepney to ride in Iloilo City, Pavia, Leganes, Oton, San Miguel and Santa Barbara.** Search 119 landmarks across 25 numbered city routes and eight provincial connections. Compare direct trips and one-transfer options, see where to board and change vehicles, and follow the route on a street map. **Plan new trips offline** with saved road paths and fare estimates.
+**Find which jeepney to ride in Iloilo City, Pavia, Leganes, Oton, San Miguel and Santa Barbara.** Search 120 landmarks across 25 numbered city routes and eight provincial connections. Compare direct trips and one-transfer options, see where to board and change vehicles, and follow the route on a street map. **Plan new trips offline** with saved road paths and fare estimates.
 
 [![Download Android APK](https://img.shields.io/badge/Android-Download_APK-007668?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v2.0.0-beta.2/JeepLink-Iloilo.apk)
 [![Download offline HTML](https://img.shields.io/badge/Browser-Offline_HTML-152f3b?style=for-the-badge)](https://github.com/ChaeBaee/jeeplink-iloilo/releases/download/v2.0.0-beta.2/JeepLink-Iloilo.html)
@@ -18,23 +18,23 @@
 
 Place a start pin or use your location. JeepLink can suggest walking to a nearby street where a jeepney passes. It shows the street, the next landmark in the direction of travel, and how far to walk. **Zoom to walk** shows where the walk meets the ride. Wait off the road at a permitted loading area and check the sign with the driver.
 
-Open **Routes** for all 33 services. Each has a saved outbound and return map. The ten available **Guide map** links open the original maps online. See the [route-by-route comparison](docs/route-review.md) for differences and partial guides.
+Open **Routes** for all 33 services. Each has a saved outbound and return map. The ten available **Guide map** links open the original maps online. Route 14 uses El 98 for planning and offers a separate comparison map via SM City. See the [route-by-route comparison](docs/route-review.md) for differences and partial guides.
 
 ## Start or finish anywhere on the offline map
 
-Open **Place start pin** or **Place end pin**. Tap a point or pan the map under the crosshair, confirm it and choose **Find routes**. You can mix pins with landmarks. On the Django site, select **Plan with map pins or my location** to open the bundled planner.
+On Android, tap **Set map pins** and choose **From** or **Destination**. In the portable file, open **Place start pin** or **Place end pin**. Tap a point or pan the map under the crosshair, confirm it and choose **Find routes**. You can mix pins with landmarks. On the Django site, select **Plan with map pins or my location** to open the bundled planner.
 
 - **Use my location** requests a single position. Check the accuracy and adjust the point before confirming. If permissions or positioning are unavailable, use a pin. JeepLink processes coordinates on the device.
 - Compare suggested rides, walking distances and estimated prices. Dashed lines show mapped walks. Dots connect approximate pins and stops to the path. Check crossings and access on the ground.
 - Zoom in for quieter streets, major road names and nearby landmarks. Zoom out for districts, parks and waterways. The map works without street tiles.
 
-Alongside roadside pickups, pin searches check up to five reachable landmarks per pinned end within a 2.5 km walk. A walking-only option can appear within 3 km. This is a shortlist, and coverage depends on mapped paths. [Map sources and limits](docs/data.md)
+Pin searches check reachable boarding and exit points within a 2.5 km walk at each end. A walking-only option can appear within 3 km. This is a shortlist, and coverage depends on mapped paths. [Map sources and limits](docs/data.md)
 
 ## Nearby rides and dark mode
 
 Choose a start and destination as usual. **Nearby rides** checks whether walking to another pickup could lower your fare or turn a two-ride trip into a direct one. Compare walking time, total fare and transfers. If skipping a transfer costs more, the card shows the extra cost. Pick a maximum walk of **300 m**, **500 m** or **1 km**. Open a suggestion and select **Zoom to walk** to see the dashed walking path.
 
-For example, search from **University of Iloilo** to **Molo Plaza** and compare boarding Route 17 at Iloilo Central Market. Suggestions use the starting landmark you select. No GPS is required. There are mapped connections from 90 landmarks. Check local paths, crossings and pickup points before walking.
+For example, search from **University of Iloilo** to **Molo Plaza** and compare boarding Route 17 at Iloilo Central Market. Suggestions use the starting landmark you select. No GPS is required. There are mapped connections from 91 landmarks. Check local paths, crossings and pickup points before walking.
 
 Use the sun or moon in the header to switch themes. JeepLink follows your device setting at first and remembers your selection and walking limit when local storage is available. Both features work offline.
 
@@ -54,7 +54,7 @@ See [Android build instructions](android/README.md) to build it yourself.
 
 **Home screen** · On a phone, use an HTTPS deployment of JeepLink. Open the planner once online, wait for **Offline ready**, then use your browser’s install or home-screen option. Open the installed app online once and check for the same message. You can now close it, switch to airplane mode and reopen it to plan a new trip. Local development also works on localhost. The GitHub repository itself does not host a live Django site.
 
-- Search all 119 landmarks, compare direct rides and transfers, view either direction of each route and calculate modern or traditional jeepney fares.
+- Search all 120 landmarks, compare direct rides and transfers, view either direction of each route and calculate modern or traditional jeepney fares.
 - Pinch or zoom the saved road paths and tap a stop for its name. Full street tiles and external ride guides require internet.
 - Reopen online to refresh the installed planner after a data update. Download a new HTML file to replace an older portable copy. Clearing site data also clears the installed planner’s offline cache.
 - The service worker saves the public city network and app assets. It does not cache search history, private pages or OpenStreetMap tiles.

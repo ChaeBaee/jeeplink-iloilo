@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application' version '8.13.0'
 }
 
-def plannerFile = rootProject.file('../build/JeepLink-Iloilo.html')
+def plannerFile = rootProject.file('../build/android/JeepLink-Iloilo.html')
 def copyPlanner = tasks.register('copyPlanner', Sync) {
     from(plannerFile)
     into(layout.buildDirectory.dir('generated/planner'))
@@ -31,7 +31,7 @@ android {
 tasks.named('preBuild') {
     doFirst {
         if (!plannerFile.isFile()) {
-            throw new GradleException('Run python manage.py export_offline before building JeepLink.')
+            throw new GradleException('Run python manage.py export_offline --android before building JeepLink.')
         }
     }
     dependsOn(copyPlanner)

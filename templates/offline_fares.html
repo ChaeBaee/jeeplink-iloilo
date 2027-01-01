@@ -9,5 +9,13 @@
     <thead><tr><th>Vehicle</th><th>Regular</th><th>Student</th></tr></thead>
     <tbody aria-live="polite"></tbody>
   </table>
+  {% if android %}
+  <h3>Fare per ride</h3>
+  <table class="rate-table">
+    <thead><tr><th>Vehicle</th><th>First 4 km</th><th>Per extra km</th></tr></thead>
+    <tbody id="rates"></tbody>
+  </table>
+  <p>Each additional started kilometer counts as one. Totals round to the nearest ₱0.25.</p>
+  {% endif %}
   <p>Estimate for one ride. Check the posted fare before boarding.</p>
 </section>

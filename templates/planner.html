@@ -1,6 +1,6 @@
 {% load static %}
 <!doctype html>
-<html lang="en">
+<html lang="en"{% if android %} class="android"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,7 +30,7 @@
   <div class="shell d-flex align-items-center justify-content-between">
     <a href="/" class="brand"><img src="{% if offline %}{{ logo }}{% else %}{% static 'jeep.svg' %}{% endif %}" width="40" height="40" alt="">JeepLink<span>Iloilo</span></a>
     <nav class="d-flex align-items-center">
-      <a href="{% url 'puj_fares' %}"><svg><use href="#bus"/></svg>PUJ fares</a>
+      <a href="{% url 'puj_fares' %}"><svg><use href="#bus"/></svg>{% if android %}Fares{% else %}PUJ fares{% endif %}</a>
       <a href="#routes" data-open="routes"><svg><use href="#lines"/></svg>Routes</a>
       <a href="#about" data-open="about"><svg><use href="#info"/></svg>About</a>
       {% include "theme_button.html" %}
@@ -39,6 +39,9 @@
 </header>
 
 <main class="shell">
+  {% if android %}
+  <a id="reconnect" hidden></a>
+  {% else %}
   <section class="intro">
     <div>
       <a class="demo" href="#about" data-open="about"><i></i>{% if city %}25 city routes + 8 provincial routes{% else %}Demo data{% endif %}</a>
@@ -51,6 +54,7 @@
   <div class="offline-strip"><strong>Offline planner</strong> <span>Saved routes &amp; fares</span> <a id="reconnect" href="/" hidden>Go online ↗</a></div>
   <noscript>Enable JavaScript to plan trips with this offline copy.</noscript>
   {% elif city %}{% include "save.html" %}{% endif %}
+  {% endif %}
   {% if ready %}
   <form method="get" id="search" class="panel">
     {% if form.vehicle.value == "traditional" %}<input type="hidden" name="vehicle" value="traditional">{% endif %}
@@ -62,7 +66,8 @@
       <label><span>Passenger</span><span class="control"><svg><use href="#user"/></svg>{{ form.passenger }}</span></label>
       <button class="btn find" type="submit"><svg><use href="#search-icon"/></svg>Find routes</button>
     </div>
-    {% if offline %}<div class="pin-tools"><button id="from-pin" type="button">Place start pin</button><button id="to-pin" type="button">Place end pin</button><button id="gps" type="button">◎ Use my location</button></div>
+    {% if android %}
+    {% elif offline %}<div class="pin-tools"><button id="from-pin" type="button">Place start pin</button><button id="to-pin" type="button">Place end pin</button><button id="gps" type="button">◎ Use my location</button></div>
     {% elif city %}<div class="pin-tools"><a href="/offline/?{{ query }}#pin-start">Plan with map pins or my location →</a></div>{% endif %}
     {% if form.errors %}<div class="alert alert-warning mb-0 mt-3" role="alert">
       {% for field in form %}{% for error in field.errors %}{{ field.label }} — {{ error }} {% endfor %}{% endfor %}
@@ -157,6 +162,10 @@
     </section>
     <section class="map-section" aria-label="Selected route map">
       <div class="panel map-frame">
+        {% if android %}
+        <button type="button" id="open-pins"><svg><use href="#pin"/></svg>Set map pins</button>
+        <button type="button" id="expand-map" aria-label="Expand map" title="Expand map"><svg><use href="#expand"/></svg></button>
+        {% endif %}
         <div id="map" aria-label="Iloilo City route diagram"><p>Map unavailable. See the trip directions for stops.</p></div>
         <button type="button" id="fit" title="Fit full route" aria-label="Fit full route" hidden><svg><use href="#fit-icon"/></svg></button>
         <button type="button" id="focus-walk" hidden>Zoom to walk</button>
@@ -177,7 +186,7 @@
     <div class="picker-head">
       <button class="close" type="button" aria-label="Close">×</button>
       <h2 id="pick-title">Choose a landmark</h2>
-      <input class="form-control" type="search" placeholder="Search 119 landmarks" aria-label="Search landmarks" autofocus>
+      <input class="form-control" type="search" placeholder="Search 120 landmarks" aria-label="Search landmarks" autofocus>
     </div>
     <div id="choices"></div>
   </dialog>
@@ -194,11 +203,23 @@
     <details class="directory" data-line="{{ route.line }}">
       <summary><b class="line" style="--line:{{ route.color }}">{{ route.line }}</b> {{ route.sign }}<svg class="chevron"><use href="#down"/></svg></summary>
       {% if city %}<p><a href="?line={{ route.line }}#results">View route map</a> · <a href="{{ route.guide_url }}" target="_blank" rel="noopener">Ride guide ↗</a>{% if route.guide_map %} · <a href="{{ route.guide_map }}" target="_blank" rel="noopener">Guide map ↗</a>{% endif %}</p>{% endif %}
+      {% if route.line == "14" %}
+      <p>Trips follow <a href="https://ilonggoengineer.com/iloiloroutes-14/">El 98 via Savemore</a>. The linked ride guide shows a different path. <a href="{% if not offline %}/offline/{% endif %}?line=14-guide#results" data-compare="14-guide">Compare the SM City map</a> · Check the sign before boarding.</p>
+      {% endif %}
       {% for service in group.list %}<h3>{{ service.get_direction_display }}</h3>
       <p>{% for visit in service.ordered %}{{ visit.stop }}{% if not forloop.last %} → {% endif %}{% endfor %}</p>
       {% endfor %}
     </details>
     {% endwith %}{% empty %}No routes loaded yet.{% endfor %}
+    {% if android %}</div>{% endif %}
+    {% if android %}
+  <div id="about" class="reference panel">
+    <a href="/" class="close" aria-label="Close">×</a><h2>About JeepLink Iloilo</h2>
+    <p>Offline trip estimates for Iloilo City and nearby towns. A map pin uses the nearest reachable road along a matching jeepney route. Check crossings, boarding restrictions and posted fares locally.</p>
+    <h3>Map and route credits</h3>
+    <p>Roads and map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Maps by Leaflet. Interface components by Bootstrap.</p>
+    <p>Route 14 follows the <a href="https://ilonggoengineer.com/iloiloroutes-14/">Ilonggo Engineer route guide</a> via El 98 and Savemore Jaro.</p>
+    {% endif %}
     {% if city %}<p><a href="https://shemaegomez.com/ano-sakyan-ko/">More point-to-point guides ↗</a></p>
     <h3>She Mae Gomez’s destination guides</h3>
     <div class="guide-grid">
@@ -211,10 +232,11 @@
       <a href="https://shemaegomez.com/routes-hotels/">Hotels</a>
       <a href="https://shemaegomez.com/routes-event-venues/">Event venues</a>
     </div>{% endif %}
-  </div>
+  {% if not android %}</div>
   <div id="about" class="reference panel">
     <a href="/" class="close" aria-label="Close">×</a><h2>About JeepLink Iloilo</h2>
     <p>Compare direct jeepney rides and trips with one change. Pick a passenger type to see a fare estimate in Philippine pesos.</p>
+    {% endif %}
     {% if city %}
     <h3>Where the routes come from</h3>
     <p>The 25 numbered lines follow the <a href="https://naro.law.upd.edu.ph/issuances/1644">2023 LTFRB plan</a> and <a href="https://shemaegomez.com/iloilo-city-jeepney-routes/">She Mae Gomez’s commuter guide</a>. Landmark positions, transfers and paths between them are estimates. Check the sign and boarding side locally. Service is not tracked live.</p>
@@ -224,7 +246,8 @@
     <p>JeepLink checks mapped walks up to 1 km for a lower fare or a direct ride when your start requires a transfer. It compares the lowest estimated fare from your selected start for the same destination, passenger and vehicle. Times assume 75 metres per minute. Paths may include roads without sidewalks or steps. Check crossings, access and pickup points locally.</p>
     <h3>How fares work</h3>
     <p>Choose <b>Modern PUJ</b> for a modern jeepney or minibus. Select <b>Traditional jeepney</b> to compare totals for the same trip. Vehicle availability varies by route.</p>
-    <p>The <a href="{{ matrix_url }}">September 28, 2026 rates</a> start at ₱17 regular or ₱13.50 student for a modern PUJ and ₱14 or ₱11.25 for a traditional jeepney. Each base fare covers 4 km. See the <a href="{% url 'puj_fares' %}">fare calculator</a> for the additional rates.</p>
+    {% if android %}<p>The <a href="{% url 'puj_fares' %}">fare calculator</a> uses the saved <a href="{{ matrix_url }}">fare matrix</a> applicable today in Iloilo. Each new ride starts a new base fare.</p>
+    {% else %}<p>The <a href="{{ matrix_url }}">September 28, 2026 rates</a> start at ₱17 regular or ₱13.50 student for a modern PUJ and ₱14 or ₱11.25 for a traditional jeepney. Each base fare covers 4 km. See the <a href="{% url 'puj_fares' %}">fare calculator</a> for the additional rates.</p>{% endif %}
     <p><a href="{{ local_url }}">LTFRB Region 6</a> requires the updated matrix to be displayed for the higher fares. Estimates use mapped distances rounded up to a whole kilometer and fares rounded to ₱0.25. Actual posted amounts can differ.</p>
     {% else %}
     <h3>For demonstration only</h3>
@@ -236,15 +259,20 @@
     {% else %}<p>The street map loads tiles from OpenStreetMap. Directions work without them.</p>{% endif %}
   </div>
 </main>
-<footer class="shell">{% if city %}Independent planner · <a href="https://naro.law.upd.edu.ph/issuances/1644">LTFRB plan</a> · <a href="https://shemaegomez.com/category/traffic-and-routes/">She Mae Gomez</a> · Roads © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>{% else %}Demo only · Routes and fares are unverified. Confirm with an operator before traveling.{% endif %}</footer>
+{% if not android %}<footer class="shell">{% if city %}Independent planner · <a href="https://naro.law.upd.edu.ph/issuances/1644">LTFRB plan</a> · <a href="https://shemaegomez.com/category/traffic-and-routes/">She Mae Gomez</a> · Roads © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>{% else %}Demo only · Routes and fares are unverified. Confirm with an operator before traveling.{% endif %}</footer>{% endif %}
 {% if offline %}
 {% include "offline_fares.html" %}
 <dialog id="pin-dialog" aria-labelledby="pin-title">
-  <div class="pin-top"><h2 id="pin-title">Place a pin</h2><button type="button" class="close" aria-label="Cancel">×</button></div>
-  <p>Tap the map, or pan under the crosshair. Zoom in to refine.</p>
+  <div class="pin-top"><h2 id="pin-title">{% if android %}Set map pins{% else %}Place a pin{% endif %}</h2><button type="button" class="close" aria-label="Cancel">×</button></div>
+  {% if android %}
+  <div class="pin-tabs">
+    <button type="button" id="from-pin"><svg><use href="#start"/></svg>From<strong></strong></button>
+    <button type="button" id="to-pin"><svg><use href="#pin"/></svg>Destination<strong></strong></button>
+  </div>
+  {% else %}<p>Tap the map, or pan under the crosshair. Zoom in to refine.</p>{% endif %}
   <div id="pin-map" aria-label="Choose a location on the map"></div>
   <p id="pin-note" role="status"></p>
-  <div class="pin-bottom"><button type="button" id="locate">◎ Locate me</button><button type="button" class="btn find" id="confirm-pin">Use this point</button></div>
+  <div class="pin-bottom"><button type="button" id="locate"><svg><use href="#start"/></svg> Locate me</button><button type="button" class="btn find" id="confirm-pin">{% if android %}Find routes{% else %}Use this point{% endif %}</button></div>
 </dialog>
 {{ network|json_script:"network" }}
 {{ atlas|json_script:"atlas" }}

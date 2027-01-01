@@ -14,14 +14,11 @@ function fare(rules, distance, date, vehicle, passenger) {
 }
 
 function findTrips(
-  { nodes, services },
+  { nodes, services, roadPins },
   { origin, destination, date, vehicle, passenger, sort, line },
 ) {
   function leg(path, distance) {
     const stops = path.map((id) => nodes[id]);
-    // A temporary pickup has one downstream edge. Trim this ride only,
-    // keeping the original landmark-to-landmark geometry for other trips.
-    if (stops[0].ridePath) stops[1] = { ...stops[1], path: stops[0].ridePath };
     const route = services[stops[0].route];
     const price = (kind) => fare(route.rules, distance, date, kind, passenger);
     return {
@@ -56,19 +53,27 @@ function findTrips(
     if (node.code === destination) {
       const last = leg(path, km);
       const legs = first ? [first, last] : [last];
-      const key = JSON.stringify(
-        legs.map((l) => [
-          l.route.line,
-          l.stops.at(-1).code,
-          l.stops[0].ridePath?.[0],
-        ]),
-      );
+      const key = JSON.stringify([
+        legs[0].stops[0].boardingSegment,
+        ...legs.map((l) => [l.route.line, l.stops.at(-1).code]),
+      ]);
       const distance = (first?.distance || 0) + km;
-      if (!options.has(key) || distance < options.get(key).distance) {
+      const access = legs[0].stops[0].access;
+      const exit = node.exit;
+      const walkMeters = (access?.meters || 0) + (exit?.meters || 0);
+      const previous = options.get(key);
+      const previousWalk = previous?.walkMeters ?? 0;
+      if (
+        !previous ||
+        walkMeters < previousWalk ||
+        (walkMeters === previousWalk && distance < previous.distance)
+      ) {
         const total = legs.some((l) => l.price === null)
           ? null
           : legs.reduce((n, l) => n + l.price, 0);
-        options.set(key, { legs, distance, total });
+        const trip = { legs, distance, total };
+        if (roadPins) Object.assign(trip, { access, exit, walkMeters });
+        options.set(key, trip);
       }
       return;
     }
@@ -126,7 +131,11 @@ function nearbyTrips(data, query, trips) {
       if (direct) break;
     }
   }
-  // Keep trade-offs: a longer walk must save more or require fewer rides.
+  return rankWalks(options);
+}
+
+// Keep trade-offs: a longer walk must save more or require fewer rides.
+function rankWalks(options) {
   return options
     .filter(
       (a) =>
@@ -151,4 +160,4 @@ function nearbyTrips(data, query, trips) {
 }
 
 if (typeof module !== "undefined")
-  module.exports = { findTrips, fare, nearbyTrips };
+  module.exports = { findTrips, fare, nearbyTrips, rankWalks };

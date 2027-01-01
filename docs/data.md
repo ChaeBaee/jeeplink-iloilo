@@ -2,7 +2,7 @@
 
 ## What is covered
 
-The city dataset contains 25 numbered lines, eight provincial connections, 119 landmarks and 66 ordered direction lists. The app covers direct rides and trips with one transfer. It does not include every loading bay, provincial jeepney, bus, ferry or temporary diversion. The searchable **Routes** directory links to rider guides for individual lines and destination categories.
+The city dataset contains 25 numbered lines, eight provincial connections, 120 landmarks and 66 ordered direction lists. The app covers direct rides and trips with one transfer. It does not include every loading bay, provincial jeepney, bus, ferry or temporary diversion. The searchable **Routes** directory links to rider guides for individual lines and destination categories.
 
 - [LTFRB Memorandum Circular 2023-036](https://naro.law.upd.edu.ph/issuances/1644), issued August 23, 2023, is the registered plan. The [readable copy](https://ilonggoengineer.com/wp-content/uploads/2025/04/mc-2023-036.pdf) describes streets and landmarks. The circular groups routes by classification.
 - [She Mae Gomez’s city index](https://shemaegomez.com/iloilo-city-jeepney-routes/) supplies the familiar 1–25 numbering and links to individual commuter guides. This independent source also lists several outside-city routes separately. The app links to her articles without bundling the articles or embedded maps.
@@ -38,7 +38,7 @@ way["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_stre
 out geom;
 ```
 
-Save the raw JSON to `build/walkways.json` and run `python tools/walks.py build/walkways.json` after updating landmarks. The current extract has 598 directed walks from 90 of 119 landmarks. Walking time assumes 75 m/min. Paths over 1 km are excluded.
+Save the raw JSON to `build/walkways.json` and run `python tools/walks.py build/walkways.json` after updating landmarks. The current extract has 610 directed walks from 91 of 120 landmarks. Walking time assumes 75 m/min. Paths over 1 km are excluded.
 
 The browser and Android app use the same comparison code. For trips with a match at the selected start, the planner checks every nearby pickup against the least expensive known fare for that destination, date, passenger and vehicle. A direct ride can also qualify if the start requires a transfer. A longer walk is omitted when another option is at least as cheap and requires no more rides. Fare differences are hidden when either estimate is missing. Online pages request the public network separately and cache it for five minutes. Offline files contain all the required data.
 
@@ -54,13 +54,13 @@ The [atlas compiler](../tools/atlas.py) packs OpenStreetMap vertices, road class
 out geom;
 ```
 
-Start pins also search for the nearest reachable boarding point per directed segment. The engine matches pairs of road vertices shared with named walking edges, subdivides long blocks, and skips mapped bridges, tunnels, roundabouts and marked no-stopping ways. Trunk roads need explicit pedestrian access and sidewalk tags. A temporary start links only to the next visit on that service. The map and estimated fare use the remaining portion of the segment. Roadside suggestions indicate direction and approximate location. Confirm loading signs and crossings locally.
+Pins search for the nearest reachable boarding or exit point per directed segment. The engine matches pairs of road vertices shared with named walking edges, projects pins onto street edges, and skips mapped bridges, tunnels, roundabouts and marked no-stopping ways. Trunk roads need explicit pedestrian access and sidewalk tags. A temporary start links only to the next visit on that service. The map and estimated fare use the remaining portion of the segment. Roadside suggestions indicate direction and approximate location. Confirm loading signs and crossings locally.
 
-Pins snap to a walking node within 150 m. Dijkstra searches forward for boarding and backward for alighting. Each pinned end uses up to five nearby landmarks within 2.5 km. Candidates prioritize fewer transfers, less walking and lower prices, with walking-only trips up to 3 km. Unmapped gaps at the ends count toward estimates but may cross barriers. Maps do not confirm public access, safe crossings or accessibility. Pins stay in memory until the page closes or reloads.
+Pins snap to a walking edge within 150 m. Dijkstra searches forward for boarding and backward for alighting. Each pinned end uses a 2.5 km walking limit. Android and the saved file also check roadside savings from named landmarks. Candidates prioritize fewer transfers, less walking and lower prices, with walking-only trips up to 3 km. Unmapped gaps at the ends count toward estimates but may cross barriers. Maps do not confirm public access, safe crossings or accessibility. Pins stay in memory until the page closes or reloads.
 
 ## How paths are built
 
-[Landmarks](../data/city/landmarks.csv) include a road-name pattern and a transfer flag. [Lines](../data/city/lines.csv) store the sequence of landmark codes and the guide URL. [Paths](../data/city/paths.json) store the directed street vertices and distance for each pair. Each selected leg uses only the portion between boarding and alighting.
+[Landmarks](../data/city/landmarks.csv) include a road-name pattern and a transfer flag. [Lines](../data/city/lines.csv) store the sequence of landmark codes and the guide URL. [Paths](../data/city/paths.json) store the directed street vertices and distance for each pair. Each selected leg uses only the portion between boarding and alighting. [Comparison data](../data/city/comparison.csv) adds a separate Route 14 reference overlay excluded from the trip graph.
 
 [The compiler](../tools/trace.py) finds nearby nodes on the named streets and chooses a connected path through them. It considers both carriageways, respects mapped one-way edges and discourages shortcuts along service roads. It does not model every turn restriction, PUJ exemption, private access rule or temporary road closure. The path is an estimate, especially between distant landmarks.
 
@@ -78,7 +78,7 @@ out geom;
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Review flagged detours, signs and street changes against the latest published instructions before redistributing an update. Refresh manually after route changes. The January review checked 832 connections and 20,847 directed edges against the downloaded network. Service availability requires separate confirmation.
+Review flagged detours, signs and street changes against the latest published instructions before redistributing an update. Refresh manually after route changes. The January review checked 830 connections and 20,726 directed edges against the downloaded network. Service availability requires separate confirmation.
 
 ## Fare estimates
 

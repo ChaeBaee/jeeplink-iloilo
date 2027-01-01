@@ -43,14 +43,16 @@ assert(!same.skipsTransfer);
 assert.deepEqual(compare("ui", "molo", { sort: "fare" }), [same]);
 const [direct] = compare("wvsu", "festive");
 assert(direct.skipsTransfer);
-assert.equal(direct.saved, 1000);
+// The Jaro transfer onto Route 14 now costs two base fares.
+assert.equal(direct.base, 3400);
+assert.equal(direct.saved, 750);
 assert.equal(
   compare("wvsu", "festive", { vehicle: "traditional" })[0].saved,
-  800,
+  600,
 );
 assert.notEqual(
   compare("wvsu", "festive", { passenger: "student" })[0].saved,
-  1000,
+  750,
 );
 assert.equal(compare("cpu", "molo")[0].ride.legs.length, 2);
 assert.equal(compare("robpavia", "libertad")[0].walk.code, "c-ungka");
@@ -78,9 +80,52 @@ const engine = require("../static/pin-route.js")(
   findTrips,
 );
 const pinned = { ...defaults, origin: "from", destination: "to" };
+const { rankWalks } = require("../static/routing.js");
+const roadside = { ...defaults, origin: "c-wvsu", destination: "c-festive" };
+const [road] = engine.nearby(
+  data,
+  roadside,
+  findTrips(data, roadside),
+  rankWalks,
+);
+assert(road.skipsTransfer);
+assert(road.walk.meters < direct.walk.meters);
+assert(road.saved > direct.saved);
 const pins = { from: [10.78603, 122.58878], to: [10.71366, 122.55213] };
 const plans = engine.plan(data, pinned, pins);
 assert(plans.some((t) => t.legs.length === 1 && t.legs[0].route.line === "LD"));
+// Two pins halfway along a long block with no named stops nearby.
+const block = [
+  [10.7, 122.5],
+  [10.7, 122.56],
+];
+const street = require("../static/pin-route.js")(
+  {
+    points: block,
+    edges: [0, 1, 1, 0],
+    stops: {},
+    pickupRoads: [["Main Street", [0, 1]]],
+  },
+  findTrips,
+);
+const testRide = {
+  nodes: [
+    { code: "a", name: "A", route: 1, links: [[1, 656]], path: [] },
+    { code: "b", name: "B", route: 1, links: [], path: block },
+  ],
+  services: { 1: { rules: data.rates, line: "14", terminal: "B" } },
+};
+const from = [10.701, 122.51],
+  to = [10.701, 122.55];
+const [partial] = street.plan(testRide, pinned, { from, to });
+assert.equal(partial.walkMeters, 222);
+assert.equal(partial.distance, 437);
+assert.equal(partial.total, 1950);
+assert.deepEqual(partial.legs[0].stops.at(-1).path, [
+  [10.7, 122.51],
+  [10.7, 122.55],
+]);
+assert.equal(street.plan(testRide, pinned, { from: to, to: from }).length, 0);
 assert(
   plans.every(
     (t) =>
@@ -97,58 +142,31 @@ assert(
     })
     .some((t) => !t.legs.length && t.total === 0),
 );
-// A short walk to the passing route should beat a detour to its next landmark.
-const start = [10.737, 122.54];
-const directToMall = engine.plan(
+
+// A five-minute walk to a passing service, retaining an exact destination.
+const [mall] = engine.plan(
   data,
   { ...defaults, origin: "pin", destination: "c-sm" },
-  { pin: start },
+  { pin: [10.737, 122.54] },
 );
-const road = directToMall[0];
-assert(road.access.meters < 400);
-assert.equal(road.legs.length, 1);
-const [pickup, next] = road.legs[0].stops;
-assert.equal(pickup.code, "roadside");
-assert.match(pickup.name, /Aquino/);
-assert.deepEqual(road.access.path.at(-1), next.path[0]);
-assert.equal(road.legs[0].stops.at(-1).code, "c-sm");
-const original = data.nodes[pickup.links[0][0]];
-assert.notDeepEqual(original.path[0], next.path[0]);
-assert.deepEqual(original.path.at(-1), next.path.at(-1));
-assert(road.distance < data.services[pickup.route].distance);
-
-// Long shared block, no nearby landmark anchors. A synthetic start may
-// only ride forward on the matching street, never on a parallel road.
-const points = [
-  [10.7, 122.5],
-  [10.7, 122.51],
-  [10.7001, 122.5],
-  [10.7001, 122.51],
-];
-const block = {
-  points,
-  edges: [0, 1, 1, 0],
-  stops: {},
-  pickupRoads: [["Test Street", [0, 1]]],
-};
-const mini = {
-  nodes: [
-    { code: "a", route: 1, path: [], links: [[1, 109]] },
-    { code: "b", route: 1, path: points.slice(0, 2), links: [] },
-  ],
-  services: { 1: { rules: data.rates, line: "1", terminal: "B" } },
-};
-function testBlock(destination, atlas = block) {
-  const test = require("../static/pin-route.js")(atlas, findTrips);
-  return test.plan(
-    mini,
-    { ...defaults, origin: "here", destination },
-    { here: [10.7, 122.505] },
-  );
-}
-const [half] = testBlock("b");
-assert(half.distance >= 52 && half.distance <= 57);
-assert(half.access.meters < 25);
-assert.equal(testBlock("a").length, 0);
-assert.equal(testBlock("b", { ...block, pickupRoads: [] }).length, 0);
-assert.equal(testBlock("b", { ...block, edges: [2, 3, 3, 2] }).length, 0);
+assert(mall.access.meters < 400);
+assert.equal(mall.legs.length, 1);
+const [pickup, next] = mall.legs[0].stops;
+assert.match(pickup.street, /Aquino/);
+assert.deepEqual(mall.access.path.at(-1), next.path[0]);
+assert.equal(mall.legs[0].stops.at(-1).code, "c-sm");
+assert(!mall.exit);
+const excluded = require("../static/pin-route.js")(
+  {
+    points: block,
+    edges: [0, 1, 1, 0],
+    stops: {},
+    pickupRoads: [],
+  },
+  findTrips,
+);
+// Only the two known landmarks remain eligible on an excluded block.
+const [fallback] = excluded.plan(testRide, pinned, { from, to });
+assert.equal(fallback.distance, 656);
+assert.equal(fallback.legs[0].stops[0].name, "A");
+assert.equal(fallback.legs[0].stops.at(-1).name, "B");

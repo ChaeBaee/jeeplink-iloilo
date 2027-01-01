@@ -4,6 +4,9 @@ import subprocess
 from datetime import date
 from decimal import Decimal
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.core.management import call_command
 from django.core.serializers.json import DjangoJSONEncoder
@@ -11,7 +14,7 @@ from django.test import TestCase
 
 from .fares import puj_estimates
 from .models import FareRule, Stop
-from .offline import STATIC, hundredths, network
+from .offline import STATIC, document, hundredths, network
 from .routing import plan
 
 
@@ -33,8 +36,26 @@ class OfflineTests(TestCase):
         self.assertNotContains(response, 'src="/static/')
         data, _ = network()
         self.assertEqual(len(data["services"]), 66)
-        self.assertEqual(len({v["code"] for v in data["nodes"]}), 119)
+        self.assertEqual(len({v["code"] for v in data["nodes"]}), 120)
         self.assertTrue(all(v["code"].startswith("c-") for v in data["nodes"]))
+
+    @patch("planner.management.commands.export_offline.document", return_value="planner")
+    def test_android_export_creates_missing_build_directories(self, render):
+        with TemporaryDirectory() as root, self.settings(BASE_DIR=Path(root)):
+            call_command("export_offline", "--android", stdout=StringIO())
+            render.assert_called_once_with(android=True)
+            target = Path(root) / "build" / "android" / "JeepLink-Iloilo.html"
+            self.assertEqual(target.read_text(encoding="utf8"), "planner")
+
+    def test_android_layout_only_in_android_export(self):
+        mobile = document(android=True)
+        self.assertIn('id="open-pins"', mobile)
+        self.assertIn("Per extra km", mobile)
+        self.assertNotIn('type="date"', mobile)
+        self.assertNotIn("<footer", mobile)
+        portable = document()
+        self.assertNotIn('id="open-pins"', portable)
+        self.assertNotIn('type="date"', portable)
 
     def test_nearby_network_uses_mapped_city_connections(self):
         response = self.client.get("/nearby-network/")

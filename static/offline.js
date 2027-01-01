@@ -7,10 +7,10 @@
   const params = new URLSearchParams(location.search);
   const form = get("#search");
   const fields = form.elements;
-  const today = () =>
-    new Intl.DateTimeFormat("sv-SE", {
-      timeZone: "Asia/Manila",
-    }).format(new Date());
+  const calendar = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Manila",
+  });
+  const today = () => calendar.format(new Date());
   const calculator = get("#calculator");
   const fareForm = get("#fare-form");
   const money = (n) =>
@@ -20,7 +20,8 @@
     params.get("vehicle") === "traditional" ? "traditional" : "modern";
   let line = params.get("line") || "";
   let trips;
-  const pinTrips = setupPins(fields, data);
+  const mobile = document.documentElement.classList.contains("android");
+  const pins = mobile ? setupAndroid(form, data) : setupPins(fields, data);
   const walking = (m) =>
     m < 10 ? "Already nearby" : m + " m · ~" + Math.ceil(m / 75) + " min";
 
@@ -61,6 +62,19 @@
   function calculate() {
     const km = Math.round(fareForm.elements.km.valueAsNumber * 100);
     const date = today();
+    if (mobile) {
+      get("#rates").innerHTML = Object.entries(labels)
+        .flatMap(([kind, label]) =>
+          ["regular", "student"].map((rider) => {
+            const rule = data.rates.find(
+              ([day, v, r]) => day <= date && v === kind && rider === r,
+            );
+            return `<tr><th scope="row">${label}<small>${rider}</small></th>
+            <td>${money(rule?.[4] ?? null)}</td><td>${money(rule?.[5] ?? null)}</td></tr>`;
+          }),
+        )
+        .join("");
+    }
     get("#calculator tbody").innerHTML = Object.entries(labels)
       .map(([kind, name]) => {
         const price = (rider) => money(fare(data.rates, km, date, kind, rider));
@@ -98,7 +112,7 @@
   )) {
     link.onclick = (e) => {
       e.preventDefault();
-      line = link.closest(".directory").dataset.line;
+      line = link.dataset.compare || link.closest(".directory").dataset.line;
       link.closest("dialog").close();
       search(true);
     };
@@ -109,8 +123,8 @@
     const names = stops.map((n) => escape(n.name));
     const other = vehicle === "modern" ? "Traditional" : "Modern PUJ";
     return `<div class="leg" style="--line:${route.color}">
-      <h3>${stops[0].ridePath ? "Wait near the pin on " + names[0] : (i ? "Transfer" : "Board") + " at " + names[0]}</h3>
-      ${stops[0].ridePath ? '<p class="route-note">Look for a ' + (vehicle === "modern" ? "modern PUJ" : "jeepney") + " heading toward <b>" + names[1] + "</b>. The pin is approximate. Wait off the road where loading is allowed.</p>" : ""}
+      <h3>${stops[0].street ? "Wait near the pin on " + escape(stops[0].street) : (i ? "Transfer" : "Board") + " at " + names[0]}</h3>
+      ${stops[0].street ? '<p class="route-note">Look for a ' + (vehicle === "modern" ? "modern PUJ" : "jeepney") + " heading toward <b>" + escape(stops[0].toward) + "</b>. The pin is approximate. Wait off the road where loading is allowed.</p>" : ""}
       <div class="ride"><svg><use href="#bus"/></svg><b>${escape(route.line)} · ${escape(route.sign)}</b>
       <span>${line ? "" : money(price)}</span></div>
       <p>Toward ${escape(terminal)} · ${distance / 100} km</p>
@@ -168,7 +182,7 @@
         <svg class="chevron"><use href="#down"/></svg></div>
         <div class="meta">${footOnly ? "" : distance / 100 + " km ride · "}${meta}</div></summary>
       <div class="directions">${step(access, footOnly ? "Walk to destination" : "Walk to " + escape(legs[0].stops[0].name))}${legs.map(renderLeg).join("")}${step(exit, "Walk to destination")}
-        <a href="#map" class="map-link">Show on map ↓</a></div></details>`;
+        <a href="#map" class="map-link">${mobile ? "View map ↑" : "Show on map ↓"}</a></div></details>`;
   }
   function renderPage(page, scroll) {
     document
@@ -196,12 +210,19 @@
         renderPage(page + Number(a.dataset.page), true);
       };
     }
+    if (mobile)
+      document
+        .querySelector(".map-section")
+        .classList.toggle("empty-map", !visible.length);
     if (visible.length)
       drawTrips(
         visible.map((t) => t.legs.map(mapLeg)),
         visible,
       );
-    if (scroll) get("#results").scrollIntoView();
+    if (scroll) {
+      if (mobile && page === 1) window.scrollTo(0, 0);
+      else get("#results").scrollIntoView();
+    }
   }
   function search(scroll = false, page = 1) {
     const query = {
@@ -211,21 +232,28 @@
       vehicle,
       line,
     };
-    const custom = pinTrips(query);
-    trips = custom || findTrips(data, query);
-    if (custom) get("#nearby").hidden = true;
-    else showNearby(data, query, trips);
+    const custom = pins.plan(query);
+    trips =
+      line === "14-guide" ? data.comparison : custom || findTrips(data, query);
+    if (custom) {
+      get("#nearby").replaceChildren();
+      get("#nearby").hidden = true;
+    } else showNearby(data, query, trips, pins.nearby?.(query, trips));
     get(".order").hidden = get(".vehicle-tabs").hidden = !!line;
     for (const tab of document.querySelectorAll("[data-vehicle]")) {
       tab.setAttribute("aria-current", String(vehicle === tab.dataset.vehicle));
     }
     get("#summary").textContent = line
-      ? "Route " + line
+      ? line === "14-guide"
+        ? "Route 14 · Guide comparison"
+        : "Route " + line
       : "Trip options · " + trips.length;
     const { origin, destination } = query;
     const pavia = [origin, destination].some((v) => v.endsWith("pavia"));
     let note = line
-      ? "Select a direction to see its stops."
+      ? line === "14-guide"
+        ? "SM City variant from She Mae Gomez. Service unconfirmed. Trip searches use El 98."
+        : "Select a direction to see its stops."
       : fields.passenger.selectedOptions[0].text +
         " estimates · Check the posted fare.";
     if (pavia && !line)
@@ -239,7 +267,7 @@
             : "No matching trip. Try another landmark or browse Routes.";
     if (custom)
       note = trips.length
-        ? "Pin estimates · Compare walking, fare and transfers. Dotted gaps are approximate. Verify crossings and boarding points."
+        ? "Estimated roadside stops. Check crossings and boarding restrictions."
         : "No mapped connection. Move the pin closer to a public street or select a nearby landmark. Walks to each ride are limited to 2.5 km.";
     get("#advice").textContent = note;
     renderPage(page, scroll);

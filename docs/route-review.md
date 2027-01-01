@@ -21,7 +21,7 @@ The first percentage gives the share of sampled guide points within 80 m of a Je
 | [11 · Ticud – City Proper via ISAT U](https://shemaegomez.com/la-paz-isatu-jeepney-route/) | [Map](https://www.google.com/maps/d/viewer?mid=1jk7GaoqaVZYtDaPPoXrpcaBNijm9fps) · 97 / 87 | Ticud via Javellana and ISAT U. The written route includes Fort San Pedro beyond the downtown map. Confirm Ticud service. |
 | [12 · Mandurriao – City Proper via Festive Walk](https://shemaegomez.com/mandurriao-festive-walk/) | Written guide | PHHC and Festive Walk via SM City to the UI and Marymart area, returning via Delgado. |
 | [13 · Hibao-an – City Proper via Tabucan](https://shemaegomez.com/hibao-an-tabucan/) | Written guide | Hibao-an via Tabucan and Carpenter Bridge to Plaza Libertad. |
-| [14 · Hibao-an – Jaro via Festive Walk](https://shemaegomez.com/hibao-an-jaro-jeepney-route/) | Written guide | Festive Walk and SM City to Jaro Plaza, returning via Jaro Big Market. Ask if entering Festive Walk. |
+| [14 · Hibao-an – Jaro via Festive Walk](https://shemaegomez.com/hibao-an-jaro-jeepney-route/) | Written guide | The SM City alignment is available as a comparison map only. Search results retain [El 98 via Savemore](https://ilonggoengineer.com/iloiloroutes-14/). Confirm the route before boarding. |
 | [15 · Molo – City Proper via Baluarte](https://shemaegomez.com/molo-baluarte-jeepney-route/) | [Map](https://www.google.com/maps/d/viewer?mid=1uq_dR5LMaf6A-Fnje_T8ofxb_IC_XMs) · 97 / 100 | Baluarte via Tanza to Plaza Libertad. The embed uses the older 15A label. Confirm the Liko sign. |
 | [16 · Bito-on – Jaro via Balabago](https://shemaegomez.com/bito-on-balabago-jeepney-route/) | Written guide | Bito-on and Balabago to Jaro. The article describes an extension to Robinsons Jaro. Confirm with the driver. |
 | [17 · Villa Baybay – City Proper via Bonifacio](https://shemaegomez.com/villa-baybay-jeepney-route/) | Written guide | Villa Baybay via Tatoy’s, Bonifacio and Molo to Plaza Libertad. |
@@ -44,4 +44,4 @@ The first percentage gives the share of sampled guide points within 80 m of a Je
 
 ## What still needs local confirmation
 
-The release uses 119 landmarks. The 832 paths between visits follow 20,847 directed road edges checked against the January 1 UTC OpenStreetMap extract. A matching road does not establish current jeepney service. Service signboards, loading zones, permitted crossings, town entry limits, and detours can change. The [data notes](data.md) describe fare assumptions and the road and walking compilers.
+The release uses 120 landmarks. The 830 paths between visits follow 20,726 directed road edges checked against the January 1 UTC OpenStreetMap extract. A matching road does not establish current jeepney service. Service signboards, loading zones, permitted crossings, town entry limits, and detours can change. The [data notes](data.md) describe fare assumptions and the road and walking compilers.
