@@ -20,6 +20,6 @@ class Command(BaseCommand):
         if options["android"]:
             folder /= "android"
         target = folder / "JeepLink-Iloilo.html"
-        target.parent.mkdir(exist_ok=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(html, encoding="utf8", newline="\n")
         self.stdout.write(self.style.SUCCESS(f"Saved {target}"))

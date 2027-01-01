@@ -4,6 +4,9 @@ import subprocess
 from datetime import date
 from decimal import Decimal
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.core.management import call_command
 from django.core.serializers.json import DjangoJSONEncoder
@@ -33,6 +36,14 @@ class OfflineTests(TestCase):
         self.assertEqual(len(data["services"]), 58)
         self.assertEqual(len({v["code"] for v in data["nodes"]}), 104)
         self.assertTrue(all(v["code"].startswith("c-") for v in data["nodes"]))
+
+    @patch("planner.management.commands.export_offline.document", return_value="planner")
+    def test_android_export_creates_missing_build_directories(self, render):
+        with TemporaryDirectory() as root, self.settings(BASE_DIR=Path(root)):
+            call_command("export_offline", "--android", stdout=StringIO())
+            render.assert_called_once_with(android=True)
+            target = Path(root) / "build" / "android" / "JeepLink-Iloilo.html"
+            self.assertEqual(target.read_text(encoding="utf8"), "planner")
 
     def test_android_layout_only_in_android_export(self):
         mobile = document(android=True)
